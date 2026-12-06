@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "讃美歌21 オルガン奏楽（非公式）",
+  "short_name": "オルガン奏楽",
+  "description": "家庭集会・祈祷会など小さな集会で、『讃美歌21』の賛美の伴奏を流すための非公式ツールです。",
+  "lang": "ja",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f7f8fa",
+  "theme_color": "#1a365d",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

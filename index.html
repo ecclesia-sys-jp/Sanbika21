@@ -1,0 +1,2227 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>讃美歌21 オルガン奏楽（索引・伴奏）</title>
+<!-- PWA（ホーム画面に追加・圏外での利用） -->
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1a365d">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="オルガン奏楽">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<!-- sw.js の LIB_FILES と同じ URL にすること -->
+<script src="https://cdn.jsdelivr.net/combine/npm/tone@14.7.58,npm/@magenta/music@1.23.1/es6/core.js,npm/focus-visible@5,npm/html-midi-player@1.5.0" crossorigin="anonymous"></script>
+<style>
+  :root {
+    --primary: #1a365d;
+    --primary-light: #ebf4ff;
+    --accent: #b7791f;
+    --bg: #f7f8fa;
+    --card: #ffffff;
+    --text: #1a202c;
+    --muted: #4a5568;
+    --border: #e2e8f0;
+    --pd-bg: #e6fffa;
+    --pd-text: #234e52;
+    --mpd-bg: #fefcbf;
+    --mpd-text: #744210;
+    --cr-bg: #edf2f7;
+    --cr-text: #718096;
+    --ready-bg: #dcfce7;
+    --ready-text: #166534;
+    --nomidi-bg: #f1f5f9;
+    --nomidi-border: #cbd5e1;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif;
+    margin: 0;
+    padding: 0 0 280px 0;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+  }
+  body.panel-hidden {
+    padding-bottom: 24px;
+  }
+
+  /* ヘッダー（固定） */
+  header {
+    position: sticky;
+    top: 0;
+    background: var(--primary);
+    color: #ffffff;
+    padding: 10px 14px 12px;
+    z-index: 100;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.18);
+  }
+  .header-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .header-title {
+    font-size: 1.15rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    margin: 0;
+  }
+  .help-btn {
+    background: rgba(255,255,255,0.15);
+    border: 1px solid rgba(255,255,255,0.35);
+    color: #ffffff;
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .search-row {
+    display: flex;
+    gap: 6px;
+  }
+  .search-box {
+    flex: 1;
+    min-width: 0;
+    padding: 10px 12px;
+    font-size: 16px;
+    border: none;
+    border-radius: 8px;
+    background: #ffffff;
+    color: var(--text);
+  }
+  /* 番号専用の入力欄（B-15） */
+  .num-box {
+    width: 4.6em;
+    flex-shrink: 0;
+    padding: 10px 8px;
+    font-size: 18px;
+    font-weight: 700;
+    text-align: center;
+    border: none;
+    border-radius: 8px;
+    background: #fffbeb;
+    color: var(--text);
+  }
+  .go-btn {
+    background: var(--accent);
+    border: none;
+    color: #ffffff;
+    border-radius: 8px;
+    padding: 0 10px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .clear-btn {
+    background: rgba(255,255,255,0.2);
+    border: none;
+    color: #fff;
+    border-radius: 8px;
+    padding: 0 12px;
+    font-size: 0.9rem;
+    cursor: pointer;
+  }
+
+  /* フィルターバー */
+  .filter-bar {
+    display: flex;
+    gap: 6px;
+    padding: 8px 12px;
+    background: #ffffff;
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+  }
+  .filter-chip {
+    border: 1px solid var(--border);
+    background: #f8fafc;
+    color: var(--text);
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .filter-chip.active {
+    background: var(--primary);
+    color: #ffffff;
+    border-color: var(--primary);
+  }
+
+  /* 本日の式次第（ピン留め枠） */
+  .setlist-box {
+    margin: 10px 12px 4px;
+    background: #fffbeb;
+    border: 1px solid #f6e05e;
+    border-radius: 10px;
+    padding: 10px 12px;
+    display: none;
+  }
+  .setlist-box.has-items {
+    display: block;
+  }
+  .setlist-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: #744210;
+    margin-bottom: 6px;
+  }
+  .setlist-items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .setlist-pill {
+    background: #ffffff;
+    border: 1px solid #d69e2e;
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--primary);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  /* 曲リスト */
+  .status-summary {
+    padding: 6px 14px 2px;
+    font-size: 0.8rem;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+  }
+  .hymn-list {
+    list-style: none;
+    margin: 0;
+    padding: 6px 12px;
+  }
+  /* 一覧の各曲（C-5：2行に収める／C-6：状態は記号と左端の帯で示す） */
+  .hymn-item {
+    background: #ffffff;
+    margin-bottom: 6px;
+    padding: 8px 10px 8px 0;
+    border-radius: 10px;
+    border: 1px solid #cbd5e0;
+    border-left: 6px solid transparent;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    min-height: 58px;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  /* 状態は3種類：演奏できる／準備中（MIDI未登録）／著作権あり */
+  .hymn-item.has-midi { border-color: #90cdf4; border-left-color: #90cdf4; }
+  .hymn-item.no-midi { background: #ffffff; }
+  .hymn-item.copyrighted { background: #edf2f7; } /* C-7：薄くせず、背景色と🔒で区別 */
+  /* 選択中：紺の帯＋淡い背景（点線は使わない） */
+  .hymn-item.selected {
+    background: #ebf4ff;
+    border-color: var(--primary);
+    border-left-color: var(--primary);
+  }
+  /* 演奏中：金色の帯＋「♪演奏中」 */
+  .hymn-item.playing {
+    background: #fffbeb;
+    border-color: var(--accent);
+    border-left-color: var(--accent);
+  }
+
+  .hymn-state {
+    width: 64px;
+    flex-shrink: 0;
+    text-align: center;
+  }
+  .hymn-num {
+    font-size: 1.35rem;
+    font-weight: 800;
+    color: var(--primary);
+    line-height: 1.1;
+  }
+  .hymn-item.no-midi .hymn-num,
+  .hymn-item.copyrighted .hymn-num { color: #4a5568; }
+  .state-mark {
+    display: inline-block;
+    margin-top: 2px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  .state-ok { color: #2b6cb0; }
+  .state-wait { color: #4a5568; }
+  .state-cr { color: #4a5568; }
+  .state-play { color: #975a16; }
+  .hymn-main {
+    flex: 1;
+    min-width: 0;
+  }
+  .hymn-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .hymn-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 3px;
+    font-size: 0.78rem;
+    color: #4a5568;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .hymn-meta .meta-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .badge {
+    flex-shrink: 0;
+    padding: 1px 6px;
+    border-radius: 5px;
+    font-weight: 700;
+  }
+  .badge-pd { background: var(--pd-bg); color: var(--pd-text); }
+  .badge-mpd { background: var(--mpd-bg); color: var(--mpd-text); }
+  .badge-cr { background: #e2e8f0; color: #2d3748; }
+  .pin-btn {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    width: 38px;
+    height: 38px;
+    font-size: 1.1rem;
+    color: #a0aec0;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .pin-btn.pinned {
+    background: #fefcbf;
+    border-color: #d69e2e;
+    color: #b7791f;
+  }
+
+  /* 凡例モーダル（任意確認用） */
+  /* PWA：ホーム画面に追加の案内・更新のお知らせ */
+  .pwa-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 8px 12px 0;
+    padding: 8px 10px 8px 12px;
+    border-radius: 10px;
+    font-size: 0.86rem;
+    line-height: 1.45;
+  }
+  .pwa-bar .pwa-text { flex: 1; }
+  .pwa-bar button {
+    flex-shrink: 0;
+    min-height: 40px;
+    padding: 0 12px;
+    border-radius: 8px;
+    font-size: 0.86rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .install-bar { background: #ebf4ff; border: 1px solid #bee3f8; color: var(--primary); }
+  .install-bar .pwa-go { background: var(--primary); border: none; color: #ffffff; }
+  .install-bar .pwa-close { background: transparent; border: none; color: #4a5568; min-width: 40px; padding: 0; font-size: 1.1rem; }
+  .update-bar { background: #fffbeb; border: 1px solid #f6e05e; color: #744210; }
+  .update-bar .pwa-go { background: var(--accent); border: none; color: #ffffff; }
+  .install-steps { margin: 6px 0; padding-left: 1.4em; }
+  .install-steps li { margin: 6px 0; }
+  .share-mark {
+    display: inline-block;
+    padding: 0 5px;
+    border: 1px solid #4a5568;
+    border-radius: 4px;
+    font-size: 0.85em;
+  }
+  .legend-action {
+    margin: 6px 0 4px;
+    min-height: 42px;
+    padding: 0 14px;
+    border-radius: 8px;
+    border: none;
+    background: var(--primary);
+    color: #ffffff;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.45);
+    z-index: 300;
+    display: none;
+    justify-content: center;
+    align-items: center;
+    padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .legend-modal {
+    background: #ffffff;
+    width: 100%;
+    max-width: 520px;
+    max-height: 88vh;
+    overflow-y: auto;
+    border-radius: 14px;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.25);
+    padding: 16px;
+  }
+  .legend-body h3 {
+    font-size: 0.9rem;
+    color: var(--primary);
+    margin: 14px 0 6px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+  }
+  .legend-body h3:first-child {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: none;
+  }
+  .legend-body ol,
+  .legend-body ul {
+    margin: 4px 0;
+    padding-left: 1.4em;
+  }
+  .legend-body li { margin: 3px 0; }
+  .legend-body .note {
+    font-size: 0.76rem;
+    color: #718096;
+  }
+
+  /* 非公式表示 */
+  .unofficial-tag {
+    display: inline-block;
+    font-size: 0.68rem;
+    font-weight: 700;
+    vertical-align: middle;
+    margin-left: 6px;
+    padding: 1px 6px;
+    border: 1px solid rgba(255,255,255,0.6);
+    border-radius: 4px;
+    letter-spacing: 0;
+  }
+  .site-footer {
+    margin: 12px 12px 0;
+    padding: 12px 14px;
+    font-size: 0.76rem;
+    color: var(--muted);
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    line-height: 1.6;
+  }
+  .site-footer p { margin: 0 0 4px; }
+  .legend-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px;
+    margin-bottom: 10px;
+  }
+  .legend-header h2 {
+    margin: 0;
+    font-size: 1rem;
+    color: var(--primary);
+  }
+  .close-modal {
+    background: #edf2f7;
+    border: none;
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .legend-body {
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+  .legend-body p { margin: 6px 0; }
+
+  /* 曲選択時に表示される統合操作小画面（ボトムシート） */
+  .player-sheet {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: #ffffff;
+    border-top: 3px solid var(--primary);
+    border-radius: 16px 16px 0 0;
+    padding: 10px 12px 14px;
+    box-shadow: 0 -4px 18px rgba(0,0,0,0.18);
+    z-index: 200;
+    max-height: 78vh;
+    overflow-y: auto;
+    transition: transform 0.2s ease;
+  }
+  .player-sheet.hidden {
+    display: none;
+  }
+  .sheet-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .now-playing {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex: 1;
+  }
+  .sheet-close {
+    background: #edf2f7;
+    border: none;
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--muted);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  /* 操作パネル：設定の行（節数・前奏・アーメン・テンポ・音色） */
+  .setting-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 7px;
+  }
+  .setting-label {
+    width: 4.6em;
+    flex-shrink: 0;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--muted);
+  }
+  .setting-hint {
+    font-size: 0.72rem;
+    color: #718096;
+    margin: -3px 0 7px 5.2em;
+  }
+  /* 節数の増減（B-4） */
+  .stepper {
+    display: flex;
+    align-items: center;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    background: #f8fafc;
+  }
+  .step-btn {
+    width: 46px;
+    height: 42px;
+    border: none;
+    background: #edf2f7;
+    font-size: 1.35rem;
+    font-weight: 800;
+    color: var(--primary);
+    cursor: pointer;
+  }
+  .step-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+  .step-value {
+    min-width: 4.2em;
+    text-align: center;
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: var(--text);
+  }
+  /* 2〜3択の切り替え（B-1・テンポ・音色） */
+  .seg {
+    display: flex;
+    flex: 1;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .seg button {
+    flex: 1;
+    min-height: 40px;
+    border: none;
+    border-left: 1px solid var(--border);
+    background: #f8fafc;
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: var(--text);
+    cursor: pointer;
+    padding: 0 4px;
+  }
+  .seg button:first-child { border-left: none; }
+  .seg button.active {
+    background: var(--primary);
+    color: #ffffff;
+  }
+  .toggle-chip {
+    flex-shrink: 0;
+    min-height: 40px;
+    padding: 0 10px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: #f8fafc;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--text);
+    cursor: pointer;
+  }
+  .toggle-chip.active {
+    background: #2b6cb0;
+    border-color: #2b6cb0;
+    color: #ffffff;
+  }
+  .toggle-chip:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  /* 演奏の進み具合（B-5） */
+  .progress-box {
+    background: var(--primary-light);
+    border: 1px solid #bee3f8;
+    border-radius: 12px;
+    padding: 8px 12px 10px;
+    margin-bottom: 8px;
+    text-align: center;
+  }
+  .progress-label {
+    font-size: 1.9rem;
+    font-weight: 800;
+    color: var(--primary);
+    line-height: 1.2;
+    letter-spacing: 0.02em;
+  }
+  .progress-sub {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #2b6cb0;
+    min-height: 1.1em;
+  }
+  .progress-bar {
+    height: 8px;
+    margin-top: 6px;
+    background: #ffffff;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: #2b6cb0;
+    border-radius: 999px;
+  }
+
+  /* 演奏開始・停止（B-1） */
+  .play-row {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 8px;
+    margin-top: 4px;
+  }
+  /* C-3：演奏中は「停止」を大きく、「最初から」を小さく */
+  .play-row.is-playing { grid-template-columns: 1fr 2fr; }
+  .play-row.is-playing .p-btn-play {
+    background: #ffffff;
+    color: var(--primary);
+    font-size: 0.95rem;
+  }
+  .p-btn {
+    min-height: 54px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    font-size: 1.1rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .p-btn-play {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #ffffff;
+  }
+  .p-btn-stop {
+    background: #fee2e2;
+    color: #991b1b;
+    border-color: #fca5a5;
+  }
+  .play-row.is-playing .p-btn-stop {
+    background: #c53030;
+    border-color: #c53030;
+    color: #ffffff;
+    font-size: 1.25rem;
+  }
+  /* C-4：演奏できない曲を選んだときの簡単な表示 */
+  .sheet-holder {
+    font-size: 0.8rem;
+    color: #4a5568;
+    margin: -4px 0 8px;
+  }
+  .unavail-box {
+    background: #f7fafc;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+    font-size: 0.95rem;
+    line-height: 1.6;
+    color: var(--text);
+  }
+  .unavail-box .unavail-holder {
+    margin-top: 4px;
+    font-size: 0.82rem;
+    color: #4a5568;
+  }
+  .player-sheet.compact .setting-row,
+  .player-sheet.compact .setting-hint,
+  .player-sheet.compact .play-row { display: none; }
+  .p-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  midi-player {
+    display: none;
+  }
+
+  /* 演奏中に別の曲を選んだときの案内 */
+  .next-up {
+    font-size: 0.78rem;
+    font-weight: 600;
+    background: #fffbeb;
+    border: 1px solid #f6e05e;
+    color: #744210;
+    border-radius: 6px;
+    padding: 5px 8px;
+    margin-bottom: 8px;
+  }
+  .sheet-note {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #2b6cb0;
+    margin: -2px 0 6px;
+  }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body class="panel-hidden">
+
+<header>
+  <div class="header-top">
+    <h1 class="header-title">讃美歌21 オルガン奏楽<span class="unofficial-tag" title="日本基督教団出版局とは関係のない非公式サイトです">非公式</span></h1>
+    <button class="help-btn" id="openLegendBtn">凡例・使い方</button>
+  </div>
+  <div class="search-row">
+    <input type="text" id="numInput" class="num-box" inputmode="numeric" pattern="[0-9]*" enterkeyhint="go" autocomplete="off" maxlength="6" placeholder="番号" aria-label="番号で開く">
+    <button class="go-btn" id="numGoBtn">開く</button>
+    <input type="text" id="searchInput" class="search-box" enterkeyhint="search" autocomplete="off" placeholder="初行・Tune名・旧番号" aria-label="初行・Tune名・旧讃美歌番号で検索">
+    <button class="clear-btn" id="clearSearchBtn">消去</button>
+  </div>
+</header>
+
+<!-- PWA：更新のお知らせ -->
+<div class="pwa-bar update-bar" id="updateBar" hidden>
+  <span class="pwa-text">新しい版があります。</span>
+  <button class="pwa-go" id="updateBtn">更新する</button>
+</div>
+<!-- PWA：ホーム画面に追加の案内（ホーム画面から開いているとき・閉じたあとは出さない） -->
+<div class="pwa-bar install-bar" id="installBar" hidden>
+  <span class="pwa-text">📲 ホーム画面に追加すると、アプリのように開けます。</span>
+  <button class="pwa-go" id="installBtn">追加する</button>
+  <button class="pwa-close" id="installCloseBtn" aria-label="案内を閉じる">✕</button>
+</div>
+
+<div class="filter-bar">
+  <!-- 件数はデータから自動計算（updateFilterCounts） -->
+  <button class="filter-chip active" data-filter="all" data-label="全曲">全曲</button>
+  <button class="filter-chip" data-filter="has_midi" id="chipHasMidi" data-label="♪ 音源あり">♪ 音源あり</button>
+  <button class="filter-chip" data-filter="playable" data-label="PD＋旋律PD">PD＋旋律PD</button>
+  <button class="filter-chip" data-filter="pd" data-label="PD">PD</button>
+  <button class="filter-chip" data-filter="melody_pd" data-label="旋律PD">旋律PD</button>
+  <button class="filter-chip" data-filter="copyrighted" data-label="著作権保護曲">著作権保護曲</button>
+</div>
+
+<section class="setlist-box" id="setlistBox">
+  <div class="setlist-header">
+    <span>★ 本日の式次第（ピン留め）</span>
+    <button id="clearSetlistBtn" style="background:none;border:none;color:#744210;font-size:0.78rem;text-decoration:underline;cursor:pointer;">全解除</button>
+  </div>
+  <div class="setlist-items" id="setlistItems"></div>
+</section>
+
+<div class="status-summary">
+  <span id="resultCount">表示中: —曲</span>
+  <span id="midiReadyCount">♪ MIDI連携済: —曲</span>
+</div>
+
+<ul class="hymn-list" id="hymnList"></ul>
+
+<footer class="site-footer">
+  <p><strong>非公式サイトです。</strong>このサイトは個人が作成した伴奏支援ツールで、『讃美歌21』の発行元である日本基督教団出版局とは関係がありません。</p>
+  <p>楽譜と歌詞は掲載していません。曲名の欄には、索引として初行（歌い出し）だけを表示しています。歌詞は『讃美歌21』本体をご覧ください。</p>
+  <p>音源（MIDI）は、著作権の保護期間が終わった原典か自作の和声で独自に作ったもので、『讃美歌21』の和声づけ（Setting）を写したものではありません。</p>
+</footer>
+
+<!-- ホーム画面に追加の手順 -->
+<div class="modal-backdrop" id="installBackdrop">
+  <div class="legend-modal" role="dialog" aria-modal="true" aria-labelledby="installTitle">
+    <div class="legend-header">
+      <h2 id="installTitle">ホーム画面に追加する</h2>
+      <button class="close-modal" id="closeInstallBtn">閉じる ✕</button>
+    </div>
+    <div class="legend-body">
+      <div id="installHelpIos" hidden>
+        <p><strong>iPhone・iPad（Safari）</strong></p>
+        <ol class="install-steps">
+          <li>画面の下（iPad は上）にある共有ボタン <span class="share-mark">⬆︎</span>（四角から矢印が出ているマーク）を押します。</li>
+          <li>メニューを下へずらし、「ホーム画面に追加」を選びます。</li>
+          <li>右上の「追加」を押します。ホーム画面に紺色のオルガンのアイコンができます。</li>
+        </ol>
+        <p class="note">Safari 以外のブラウザでは、共有メニューに「ホーム画面に追加」がない場合があります。そのときは Safari で開いてください。</p>
+      </div>
+      <div id="installHelpOther" hidden>
+        <p><strong>Android・パソコン（Chrome・Edge など）</strong></p>
+        <ol class="install-steps">
+          <li>ブラウザのメニュー（右上の「︙」など）を開きます。</li>
+          <li>「アプリをインストール」または「ホーム画面に追加」を選びます。</li>
+          <li>確認の画面で「インストール」（または「追加」）を押します。</li>
+        </ol>
+      </div>
+      <p class="note">追加したあとは、ホーム画面のアイコンから開いてください。ブラウザの枠のない画面で開きます。</p>
+    </div>
+  </div>
+</div>
+
+<!-- 凡例・使い方モーダル -->
+<div class="modal-backdrop" id="legendBackdrop">
+  <div class="legend-modal" role="dialog" aria-modal="true">
+    <div class="legend-header">
+      <h2>凡例・使い方</h2>
+      <button class="close-modal" id="closeLegendBtn">閉じる ✕</button>
+    </div>
+    <div class="legend-body">
+      <h3>使い方</h3>
+      <ol>
+        <li><strong>番号で開く</strong>：左上の「番号」欄に番号（例：493）を入れ、「開く」を押します（キーボードの改行キーでも開きます）。初行や曲名（Tune名）、旧讃美歌の番号で探すときは、右の欄に入力します。全角・半角、ひらがな・カタカナの違いは気にしなくてかまいません。</li>
+        <li><strong>節数を確かめる</strong>：「節数」には、その曲の節数が最初から入っています。歌う節の数が違うときは「－」「＋」で変えます。「連続」は停止を押すまで繰り返します。</li>
+        <li><strong>演奏を始める</strong>：前奏とアーメンの「あり／なし」を選び、「▶ 演奏開始」を押します。アーメンの欄は、アーメンの音源がある曲にだけ表示されます。止めるときは「■ 停止」を押します。演奏中は「■ 停止」が大きな赤いボタンになります。</li>
+      </ol>
+      <p class="note">演奏中は、いま何節目か（例：2 / 4 節）と、その節の進み具合を大きく表示します。前奏ありの場合、前奏の最後の音を少し長めに伸ばし、1拍ほどの息継ぎのあとで1節目が始まります。節と節のあいだは、各節の最後の音を1拍早く離し、1拍の息継ぎのあとで次の節が始まります。最後の節の終わりの和音は0.5拍長く伸ばし、アーメンをつける場合は0.8秒の息継ぎのあとでアーメンを弾きます。</p>
+      <p class="note">演奏中に一覧の別の曲を押しても、演奏は止まりません。曲を切り替えるときは、その曲を選んでから「▶ 演奏開始」を押してください。テンポと音色（オルガン／ピアノ）の変更は、次の節から反映されます。演奏中は画面が消えないようにしています。「画面維持」ボタンを押すと、演奏していないときも画面を点灯したままにできます。</p>
+      <p class="note">各曲の節数は『讃美歌21』の楽譜から読み取ったものです。違っていたら「－」「＋」で直してください。</p>
+
+      <h3>音が出ないとき</h3>
+      <ul>
+        <li><strong>iPhone・iPad</strong>：iOS 17 以降では、マナーモード（消音）にしていても伴奏の音が出るようにしています。それより古い iOS では、マナーモード中は音が出ないことがあるので、マナーモードを解除してください。</li>
+        <li>端末の音量と、Bluetoothスピーカーの接続・音量を確かめてください。</li>
+        <li>初めて再生するときは、音色データの読み込みに数秒かかります。インターネットにつながった状態で少し待ち、もう一度押してください。</li>
+        <li>「MIDI未登録」の曲は、まだ音源ファイルがありません。「音源対象外」の曲は著作権で保護されているため、音源を用意していません。</li>
+        <li>それでも鳴らないときは、ページを再読み込みしてください。</li>
+      </ul>
+
+      <h3>表示の意味</h3>
+      <p>一覧では、番号の下の記号で状態を示しています。</p>
+      <ul>
+        <li><strong style="color:#2b6cb0">▶ 演奏可</strong>：音源ファイルがあり、すぐ演奏できます（水色の枠）。</li>
+        <li><strong>… 準備中</strong>：音源を作れる曲ですが、ファイルがまだありません。</li>
+        <li><strong>🔒 著作権</strong>：作曲者などの権利が続いているため、音源は作りません（灰色の背景）。</li>
+        <li><strong style="color:#975a16">♪ 演奏中</strong>：いま演奏している曲です（金色の帯）。選んでいる曲は紺色の帯で示します。</li>
+      </ul>
+      <p><span class="badge badge-pd">PD</span> 巻末の著作権一覧に記載がなく、作曲者・編曲者の没年から、日本での保護期間が終わっていると判断した曲です。</p>
+      <p><span class="badge badge-mpd">旋律PD</span> 旋律の保護期間は終わっていますが、『讃美歌21』の和声づけ（Setting）には出版局などの権利がある曲です。音源は讃美歌21の和声を写さず、原典か自作の和声で作ります。</p>
+      <p><span class="badge badge-cr">著作権あり</span> 作曲者などの権利が続いている曲です。</p>
+      <p class="note">一覧の2行目には、曲名（Tune名）と旧讃美歌などの番号を表示しています。長い場合は「…」で省略しています。</p>
+      <p class="note">曲を選ぶと、権利者がある場合は操作画面に「権利者：…」と表示します（Words＝歌詞、Music＝曲、Melody＝旋律、Setting＝和声づけ）。次の場合は表示を省いています。</p>
+      <ul class="note">
+        <li><strong>PDの曲</strong>：権利者はいないので、表示しません。ただし、歌詞にだけ権利がある曲は、その権利者を表示しています（例：180番）。</li>
+        <li><strong>和声づけ（Setting）が日本基督教団出版局に帰属する曲</strong>：讃美歌21の巻末に、出版局に帰属する Setting の一覧があります（約140曲）。この権利者は表示を省いています。旋律PDの曲で権利者の表示がないものは、すべてこれに当たります。著作権ありの曲にも、和声づけが出版局に帰属するものがあります。</li>
+      </ul>
+
+      <h3>PD判定の根拠</h3>
+      <p>『讃美歌21』（1997年刊）の次の記載をもとに判定しています。</p>
+      <ul>
+        <li>巻末の「著作権一覧表（ACKNOWLEDGEMENTS）」</li>
+        <li>同じページにある「日本基督教団出版局に帰属する Setting」の番号一覧</li>
+        <li>各曲に記載された作曲者・編曲者の生没年</li>
+      </ul>
+      <p>日本の著作権法での扱い（2026年時点の目安）：</p>
+      <ul>
+        <li>保護期間は原則「作者の死後70年」です。ただし、2018年12月30日の法改正（50年→70年）より前に期間が終わっていた作品はPDのままです。そのため、1967年までに亡くなった作者の作品は原則としてPDです。</li>
+        <li>米・英・仏・加・豪など連合国の国民が1952年4月より前に作った作品には、「戦時加算」（約10年5か月）が上乗せされます。このため、1958年以降に亡くなった連合国民の作品は保護期間内です（例：303番 George Bennard、1958年没）。</li>
+        <li>団体名義の作品は、公表から70年間保護されます。</li>
+        <li>刊行時（1997年）に存命だった作者は没年が記載されていないため、保護期間内として扱っています。</li>
+      </ul>
+      <p class="note">この判定は目安であり、法的な助言ではありません。権利に疑問がある場合は、権利者か専門家に確認してください。</p>
+
+      <h3>ホーム画面に追加・圏外で使うには</h3>
+      <p>ホーム画面に追加すると、アプリのようにアイコンから開けます。一度開いたページや再生の仕組みは端末に保存されるので、インターネットにつながらない場所でも開けます。</p>
+      <button class="legend-action" id="legendInstallBtn">📲 ホーム画面に追加する</button>
+      <p class="note"><strong>集会の前の準備</strong>：インターネットにつながった状態で、その日に使う曲を一度ずつ選んでおいてください。曲を選ぶと、その曲の音源と音色が端末に保存され、圏外でも鳴らせるようになります。オルガンとピアノの両方を使う場合は、それぞれの音色を選んだ状態で曲を選んでおきます。</p>
+
+      <h3>非公式サイトです</h3>
+      <p>このサイトは個人が作成した伴奏支援ツールで、『讃美歌21』の発行元である日本基督教団出版局とは関係がありません。出版局のロゴや表紙のデザインは使っていません。翻訳歌詞の多くは出版局に権利があるため、歌詞は掲載していません。</p>
+
+      <h3>音源ファイルの名前</h3>
+      <ul>
+        <li>本編：<code>midi/001.mid</code>（番号は3桁）</li>
+        <li>アーメン：<code>midi/001_a.mid</code></li>
+        <li>枝番のある曲：<code>midi/039-1.mid</code>、<code>midi/042-1.mid</code> など</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- 曲選択時に表示される統合操作小画面 -->
+<div class="player-sheet hidden" id="playerSheet">
+  <div class="sheet-top">
+    <div class="now-playing" id="nowPlaying">曲を選択してください</div>
+    <button class="sheet-close" id="closeSheetBtn">閉じる ✕</button>
+  </div>
+  <div class="sheet-holder" id="sheetHolder" hidden></div>
+  <div class="next-up" id="nextUp" hidden></div>
+  <div class="sheet-note" id="sheetNote" aria-live="polite" hidden></div>
+  <!-- C-4：演奏できない曲を選んだときの案内（このときは設定欄と演奏ボタンを隠す） -->
+  <div class="unavail-box" id="unavailBox" hidden>
+    <div id="unavailMsg"></div>
+    <div class="unavail-holder" id="unavailHolder"></div>
+  </div>
+
+  <!-- 演奏の進み具合（B-5） -->
+  <div class="progress-box" id="progressBox" hidden>
+    <div class="progress-label" id="progressLabel">—</div>
+    <div class="progress-sub" id="progressSub"></div>
+    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+  </div>
+
+  <!-- 節数（B-3・B-4） -->
+  <div class="setting-row">
+    <span class="setting-label">節数</span>
+    <div class="stepper">
+      <button class="step-btn" id="repMinus" aria-label="1節減らす">－</button>
+      <span class="step-value" id="repValue" aria-live="polite">4節</span>
+      <button class="step-btn" id="repPlus" aria-label="1節増やす">＋</button>
+    </div>
+    <button class="toggle-chip" id="repLoop" aria-pressed="false">連続</button>
+  </div>
+  <div class="setting-hint" id="repHint"></div>
+
+  <!-- 前奏・アーメン（B-1・B-2） -->
+  <div class="setting-row">
+    <span class="setting-label">前奏</span>
+    <div class="seg" id="introSeg">
+      <button data-val="1" class="active">あり</button>
+      <button data-val="0">なし</button>
+    </div>
+  </div>
+  <div class="setting-row" id="amenRow" hidden>
+    <span class="setting-label">アーメン</span>
+    <div class="seg" id="amenSeg">
+      <button data-val="1" class="active">あり</button>
+      <button data-val="0">なし</button>
+    </div>
+  </div>
+
+  <!-- テンポ -->
+  <div class="setting-row">
+    <span class="setting-label">テンポ</span>
+    <div class="seg" id="tempoGroup">
+      <button data-tempo="0.85">ゆっくり</button>
+      <button data-tempo="0.92">少し遅め</button>
+      <button data-tempo="1.0" class="active">標準</button>
+    </div>
+  </div>
+
+  <!-- 音色（B-11）・画面維持（B-20） -->
+  <div class="setting-row">
+    <span class="setting-label">音色</span>
+    <div class="seg" id="voiceSeg">
+      <button data-voice="organ" class="active">オルガン</button>
+      <button data-voice="piano">ピアノ</button>
+    </div>
+    <button class="toggle-chip" id="wakeLockBtn" title="押すと「常に」と「演奏中だけ」を切り替えます">画面維持: 演奏中</button>
+  </div>
+
+  <midi-player id="midiPlayer" sound-font="https://storage.googleapis.com/magentadata/js/soundfonts/sgm_plus"></midi-player>
+  <!-- 前奏専用（最後の音を伸ばした版を読み込む）。本演奏用と分けておくことで、ブレスの直後に遅れなく歌い出せる -->
+  <midi-player id="midiPlayerIntro" sound-font="https://storage.googleapis.com/magentadata/js/soundfonts/sgm_plus"></midi-player>
+  <!-- 最終節専用（最後の和音を伸ばした版）とアーメン専用。あらかじめ準備しておき、切り替え時に読み込み待ちが出ないようにする -->
+  <midi-player id="midiPlayerFinal" sound-font="https://storage.googleapis.com/magentadata/js/soundfonts/sgm_plus"></midi-player>
+  <midi-player id="midiPlayerAmen" sound-font="https://storage.googleapis.com/magentadata/js/soundfonts/sgm_plus"></midi-player>
+
+  <!-- 演奏開始・停止（B-1） -->
+  <div class="play-row" id="playRow">
+    <button class="p-btn p-btn-play" id="playBtn" disabled>▶ 演奏開始</button>
+    <button class="p-btn p-btn-stop" id="stopBtn" disabled>■ 停止</button>
+  </div>
+</div>
+
+<script>
+  const hymns = [{"num": "1", "title": "主イェスよ、われらに", "old": "旧341", "pd": true, "cr": "", "midi": "midi/001.mid", "status": "pd", "tune": "HERR JESU CHRIST", "amenMidi": "midi/001_a.mid", "verses": 4}, {"num": "2", "title": "せいなるみかみは / ほめたたえよ、われらの主を", "old": "旧18", "pd": true, "cr": "", "midi": "midi/002.mid", "status": "pd", "tune": "O EWIGKEIT", "amenMidi": "midi/002_a.mid", "verses": 3}, {"num": "3", "title": "とびらをひらきて", "old": "旧61", "pd": true, "cr": "", "midi": "midi/003.mid", "status": "pd", "tune": "NEANDER / UNSER HERRSCHER", "amenMidi": "midi/003_a.mid", "verses": 5}, {"num": "4", "title": "よにあるかぎりの", "old": "旧62 旧543", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "AZMON", "amenMidi": "", "verses": 6}, {"num": "5", "title": "わたしたちはかみのたみ", "old": "ともに22", "pd": false, "cr": "Music: 新垣壬敏(JASRAC)", "midi": "", "status": "copyrighted", "tune": "KAMI NO TAMI", "amenMidi": ""}, {"num": "6", "title": "つくりぬしをさんびします", "old": "旧79", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "KREMSER", "amenMidi": "", "verses": 3}, {"num": "7", "title": "ほめたたえよ、ちからつよき主を", "old": "旧9", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "LOBE DEN HERREN", "amenMidi": "", "verses": 5}, {"num": "8", "title": "こころのそこより", "old": "旧26", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "AUS MEINES HERZENS GRUNDE", "amenMidi": "", "verses": 3}, {"num": "9", "title": "わがみにたまいし", "old": "", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "DURHAM", "amenMidi": "", "verses": 4}, {"num": "10", "title": "いまこそひとみな", "old": "旧13 こども58", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "NUN DANKET ALL", "amenMidi": "", "verses": 6}, {"num": "11", "title": "かんしゃにみちて", "old": "旧2", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "NUN DANKET", "amenMidi": "", "verses": 3}, {"num": "12", "title": "とうときわがかみよ", "old": "旧16", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "DIR, DIR, JEHOVAH", "amenMidi": "", "verses": 4}, {"num": "13", "title": "みつかいとともに", "old": "旧162 旧163 二編248", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "CORONATION", "amenMidi": "", "verses": 6}, {"num": "14", "title": "たたえよ、おうなるわれらのかみを", "old": "", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "LAUDA ANIMA / PRAISE, MY SOUL", "amenMidi": "", "verses": 5}, {"num": "15", "title": "みことばにより", "old": "", "pd": false, "cr": "Music: Hope Publishing Co.", "midi": "", "status": "copyrighted", "tune": "NORTHAMPTON", "amenMidi": ""}, {"num": "16", "title": "われらの主こそは", "old": "旧15 旧220", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "WARRINGTON", "amenMidi": "", "verses": 5}, {"num": "17", "title": "せいなる主のうつくしさと", "old": "旧7", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "MONSELL", "amenMidi": "", "verses": 4}, {"num": "18", "title": "こころをたかくあげよ", "old": "二編1", "pd": false, "cr": "Music: The Church of Ascension", "midi": "", "status": "copyrighted", "tune": "SURSUM CORDA", "amenMidi": ""}, {"num": "19", "title": "みさかえつげるうたは", "old": "", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "ENGELBERG", "amenMidi": "", "verses": 4}, {"num": "20", "title": "主にむかってよろこびうたおう（みすくいの）", "old": "", "pd": false, "cr": "Music: G.I.A. Publications, Inc.", "midi": "", "status": "copyrighted", "tune": "CAMANO", "amenMidi": ""}, {"num": "21", "title": "主をほめたたえよ（うたえハレルヤ）", "old": "", "pd": false, "cr": "Words, Music: CCA", "midi": "", "status": "copyrighted", "tune": "TANDANEI / THUDHI", "amenMidi": ""}, {"num": "22", "title": "ふかきなやみより", "old": "", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "AUS TIEFER NOT II", "amenMidi": "", "verses": 5}, {"num": "23", "title": "イェスよ、われをかえりみたまえ", "old": "", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "SOUTHWELL", "amenMidi": "", "verses": 4}, {"num": "24", "title": "たたえよ、主のたみ", "old": "旧4 旧5 旧539", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "OLD 100TH", "amenMidi": "", "verses": 1}, {"num": "25", "title": "ちち・こ・せいれいに", "old": "", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "EHR SEI DEM VATER", "amenMidi": "", "verses": 1}, {"num": "26", "title": "グロリア、グロリア、グロリア", "old": "", "pd": false, "cr": "Words, Music: Ateliers et Presses de Taizé", "midi": "", "status": "copyrighted", "tune": "GLORIA PATRI ET FILIO", "amenMidi": ""}, {"num": "27", "title": "ちち・こ・せいれいの（ひとりの主よ）", "old": "旧541", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "ORTONVILLE", "amenMidi": "", "verses": 1}, {"num": "28", "title": "みさかえあれや", "old": "旧545F", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "GLORIA PATRI", "amenMidi": "", "verses": 1}, {"num": "29", "title": "てんのみたみも", "old": "旧58 旧544", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "HENDON", "amenMidi": "", "verses": 1}, {"num": "30", "title": "主よ、あわれみを", "old": "", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "ATHOS", "amenMidi": "", "verses": 1}, {"num": "31", "title": "キリエ・エレイソン", "old": "", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "GALLICAN KYRIE", "amenMidi": "", "verses": 1}, {"num": "32", "title": "キリエ・エレイソン", "old": "", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "KYRIE ELEISON", "amenMidi": "", "verses": 1}, {"num": "33", "title": "キリエ、キリエ", "old": "", "pd": false, "cr": "Music/Setting: 1997, 日本基督教団出版局", "midi": "", "status": "copyrighted", "tune": "KYRIE (Kishi)", "amenMidi": ""}, {"num": "34", "title": "キリエ、キリエ・エレイソン", "old": "", "pd": false, "cr": "Music: Ateliers et Presses de Taizé", "midi": "", "status": "copyrighted", "tune": "KYRIE ELEISON I", "amenMidi": ""}, {"num": "35", "title": "主よ、あわれみたまえ", "old": "", "pd": false, "cr": "Music: 新垣壬敏(JASRAC)", "midi": "", "status": "copyrighted", "tune": "AWAREMI NO SANKA", "amenMidi": ""}, {"num": "36", "title": "いとたかきところには", "old": "旧562", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "GLORIA IN EXCELSIS", "amenMidi": "", "verses": 1}, {"num": "37", "title": "いとたかきかみに", "old": "旧68", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "ALLEIN GOTT IN DER HÖH", "amenMidi": "", "verses": 4}, {"num": "38", "title": "グローリア、グローリア", "old": "", "pd": false, "cr": "Words, Music: Ateliers et Presses de Taizé", "midi": "", "status": "copyrighted", "tune": "GLORIA III", "amenMidi": ""}, {"num": "39-1", "title": "ハレルヤ", "old": "", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "HALLELUJA V", "amenMidi": "", "verses": 1}, {"num": "39-2", "title": "ハレルヤ", "old": "", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "HALLELUJA VIII", "amenMidi": "", "verses": 1}, {"num": "39-3", "title": "ハレルヤ", "old": "", "pd": false, "cr": "Music: Ateliers et Presses de Taizé", "midi": "", "status": "copyrighted", "tune": "ALLELUIA 2 (Berthier)", "amenMidi": ""}, {"num": "39-4", "title": "ハレルヤ", "old": "", "pd": false, "cr": "Music: Ateliers et Presses de Taizé", "midi": "", "status": "copyrighted", "tune": "ALLELUIA 7 (Berthier)", "amenMidi": ""}, {"num": "39-5", "title": "ハレルヤ", "old": "", "pd": false, "cr": "Music: United Methodist Church Music Service", "midi": "", "status": "copyrighted", "tune": "HALLELUJA (Maraire)", "amenMidi": ""}, {"num": "39-6", "title": "ハレルヤ", "old": "", "pd": false, "cr": "Music: Manna Music Inc.", "midi": "", "status": "copyrighted", "tune": "SINCLAIR", "amenMidi": ""}, {"num": "39-7", "title": "ハレルヤ", "old": "", "pd": false, "cr": "Setting: The United Methodist Publishing House", "midi": "", "status": "melody_pd", "tune": "HELELUYAN", "amenMidi": "", "verses": 1}, {"num": "40-1", "title": "アーメン", "old": "", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "AMEN 1 (Missa de Angelis)", "amenMidi": "", "verses": 1}, {"num": "40-2", "title": "アーメン", "old": "", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "AMEN 2", "amenMidi": "", "verses": 1}, {"num": "40-3", "title": "アーメン", "old": "", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "AMEN 3 (DRESDEN)", "amenMidi": "", "verses": 1}, {"num": "40-4", "title": "アーメン", "old": "", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "AMEN 4", "amenMidi": "", "verses": 1}, {"num": "40-5", "title": "アーメン", "old": "", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "AMEN 5 (DANISH)", "amenMidi": "", "verses": 1}, {"num": "40-6", "title": "アーメン", "old": "", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "AMEN 6 (Stainer)", "amenMidi": "", "verses": 1}, {"num": "40-7", "title": "アーメン", "old": "", "pd": false, "cr": "Music: G.I.A. Publications, Inc.", "midi": "", "status": "copyrighted", "tune": "AMEN 7 (Haugen)", "amenMidi": ""}, {"num": "40-8", "title": "アーメン", "old": "", "pd": false, "cr": "Music: Elkan-Vogel, Inc.", "midi": "", "status": "copyrighted", "tune": "AMEN 8 (Persichetti)", "amenMidi": ""}, {"num": "41", "title": "主のへいわがあなたがたとともに", "old": "", "pd": false, "cr": "Music/Setting: 1997, 日本基督教団出版局", "midi": "", "status": "copyrighted", "tune": "SHU NO HEIWA", "amenMidi": ""}, {"num": "42-1", "title": "かんしゃせよ、主に", "old": "", "pd": false, "cr": "Words, Music: Ateliers et Presses de Taizé", "midi": "", "status": "copyrighted", "tune": "CONFITEMINI DOMINO", "amenMidi": ""}, {"num": "42-2", "title": "かんしゃさびら", "old": "", "pd": false, "cr": "Words, Music: 日本基督教団出版局 / Setting: 新垣壬敏(JASRAC)", "midi": "", "status": "copyrighted", "tune": "KANSHASABIRA", "amenMidi": ""}, {"num": "43-1", "title": "マラナ・タ", "old": "", "pd": false, "cr": "Words, Music: Ateliers et Presses de Taizé", "midi": "", "status": "copyrighted", "tune": "VENI DOMINE MARANATHA", "amenMidi": ""}, {"num": "43-2", "title": "マラナ・タ", "old": "", "pd": false, "cr": "Music: Francisco F. Feliciano", "midi": "", "status": "copyrighted", "tune": "FELICIANO", "amenMidi": ""}, {"num": "43-3", "title": "主よ、おいでください", "old": "二編135", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "KUM BA YAH", "amenMidi": "", "verses": 4}, {"num": "44-1", "title": "キリストはしに", "old": "", "pd": false, "cr": "Music: G.I.A. Publications, Inc.", "midi": "", "status": "copyrighted", "tune": "TE DEUM TONE", "amenMidi": ""}, {"num": "44-2", "title": "キリストはしんで", "old": "", "pd": false, "cr": "Music: G.I.A. Publications, Inc.", "midi": "", "status": "copyrighted", "tune": "ROFF", "amenMidi": ""}, {"num": "44-3", "title": "キリストはしに", "old": "", "pd": false, "cr": "Music/Setting: 1997, 日本基督教団出版局", "midi": "", "status": "copyrighted", "tune": "RESURRECCION", "amenMidi": ""}, {"num": "45", "title": "わが主のみことばは", "old": "", "pd": false, "cr": "THY WORD by Michael W. Smith & Amy Grant (EMI / Fujipacific)", "midi": "", "status": "copyrighted", "tune": "RESPONSE 3", "amenMidi": ""}, {"num": "46", "title": "すべてのひとよ", "old": "", "pd": false, "cr": "Words, Music: Ateliers et Presses de Taizé", "midi": "", "status": "copyrighted", "tune": "LAUDATE OMNES GENTES", "amenMidi": ""}, {"num": "47", "title": "とわにたたえてうたえ", "old": "", "pd": false, "cr": "Words, Music: Ateliers et Presses de Taizé", "midi": "", "status": "copyrighted", "tune": "MISERICORDIAS DOMINI", "amenMidi": ""}, {"num": "48", "title": "主をほめうたえ", "old": "", "pd": false, "cr": "Words, Music: Ateliers et Presses de Taizé", "midi": "", "status": "copyrighted", "tune": "CANTATE DOMINO", "amenMidi": ""}, {"num": "49", "title": "ぜんちよ主をほめうたえ", "old": "", "pd": false, "cr": "Words, Music: Ateliers et Presses de Taizé", "midi": "", "status": "copyrighted", "tune": "JUBILATE SERVITE", "amenMidi": ""}, {"num": "50", "title": "みことばもて主よ", "old": "二編105", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "ERHALT UNS, HERR", "amenMidi": "", "verses": 5}, {"num": "51", "title": "あいするイェスよ（われらここにあり）", "old": "旧19 旧200", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "LIEBSTER JESU", "amenMidi": "", "verses": 3}, {"num": "52", "title": "うたえたからかに", "old": "", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "ACH GOTT, VOM HIMMELREICHE", "amenMidi": "", "verses": 4}, {"num": "53", "title": "かみのみことばは", "old": "", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "ST. FLAVIAN", "amenMidi": "", "verses": 4}, {"num": "54", "title": "せいれいみちびくかみのことばは", "old": "二編34", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "BELMONT", "amenMidi": "", "verses": 5}, {"num": "55", "title": "ひととなりたるかみのことば", "old": "旧190 こども81", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "MUNICH", "amenMidi": "", "verses": 3}, {"num": "56", "title": "主よ、いのちのパンをさき", "old": "旧187", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "BREAD OF LIFE", "amenMidi": "", "verses": 3}, {"num": "57", "title": "ガリラヤのかぜかおるおかで", "old": "ともに5", "pd": false, "cr": "Music: 蒔田尚昊(JASRAC)", "midi": "", "status": "copyrighted", "tune": "GARIRAYA NO KAZE", "amenMidi": ""}, {"num": "58", "title": "みことばをください", "old": "二編80", "pd": false, "cr": "Music: 小山章三(JASRAC)", "midi": "", "status": "copyrighted", "tune": "MIKOTOBA", "amenMidi": ""}, {"num": "59", "title": "このちをつくられた", "old": "", "pd": false, "cr": "Music: John Wilson（1992年没）", "midi": "", "status": "copyrighted", "tune": "WYLDE GREEN", "amenMidi": ""}, {"num": "60", "title": "どんなにちいさいことりでも", "old": "こども103", "pd": false, "cr": "Music: 広瀬量平(JASRAC)", "midi": "", "status": "copyrighted", "tune": "DONNANI CHIISAI", "amenMidi": ""}, {"num": "61", "title": "われらはしんず", "old": "", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "RATISBON", "amenMidi": "", "verses": 5}, {"num": "62", "title": "てんにいますわたしたちのちち", "old": "", "pd": false, "cr": "Music: Abingdon Press", "midi": "", "status": "copyrighted", "tune": "CALYPSO", "amenMidi": ""}, {"num": "63", "title": "てんにいますちちよ", "old": "二編94", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "VATER UNSER", "amenMidi": "", "verses": 9}, {"num": "64", "title": "まごころこめ", "old": "こども119", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "MAGOKORO", "amenMidi": "", "verses": 1}, {"num": "65-1", "title": "いまそなえる", "old": "旧547 こども17", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "OFFERING RESPONSE", "amenMidi": "", "verses": 1}, {"num": "65-2", "title": "いまささげる", "old": "旧548", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "WINDERMERE", "amenMidi": "", "verses": 2}, {"num": "66", "title": "ちちとことせいれいの", "old": "旧198", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "O DASS ICH TAUSEND ZUNGEN HÄTTE", "amenMidi": "", "verses": 5}, {"num": "67", "title": "とうときイェスよ", "old": "旧199", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "ORIOLA", "amenMidi": "", "verses": 5}, {"num": "68", "title": "あいするイェスよ（おさなごとともに）", "old": "旧19 旧200", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "LIEBSTER JESU", "amenMidi": "", "verses": 5}, {"num": "69", "title": "かみはそのひとりごを", "old": "", "pd": false, "cr": "Words, Music: Kevin Mayhew Ltd.", "midi": "", "status": "copyrighted", "tune": "KRISTIN", "amenMidi": ""}, {"num": "70", "title": "せいれいのしるしの", "old": "", "pd": false, "cr": "Music: Abingdon Press", "midi": "", "status": "copyrighted", "tune": "KINGDOM", "amenMidi": ""}, {"num": "71", "title": "ちかづき、みまえにでよう", "old": "", "pd": false, "cr": "Music: 1994 Selah Publishing Co., Inc.", "midi": "", "status": "copyrighted", "tune": "PALMER CHURCH", "amenMidi": ""}, {"num": "72", "title": "まごころもて", "old": "旧202", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "ADORO DEVOTE", "amenMidi": "", "verses": 4}, {"num": "73", "title": "主よ、へいわのうちに", "old": "", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "IM FRIEDEN DEIN", "amenMidi": "", "verses": 3}, {"num": "74", "title": "キリストのしめすかみを", "old": "", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "LOBET DEN HERRN UND DANKT IHM", "amenMidi": "", "verses": 6}, {"num": "75", "title": "いま、よそおいせよ", "old": "二編95", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "SCHMÜCKE DICH", "amenMidi": "", "verses": 5}, {"num": "76", "title": "いまこそうたいて", "old": "旧113 旧137", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "GRAFTON", "amenMidi": "", "verses": 5}, {"num": "77", "title": "パンくずさえひろうにも", "old": "旧206", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "LANGRAN", "amenMidi": "", "verses": 4}, {"num": "78", "title": "わが主よ、ここにつどい", "old": "旧205", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "ELLERS", "amenMidi": "", "verses": 4}, {"num": "79", "title": "みまえにわれらつどい", "old": "二編179", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "LET US BREAK BREAD", "amenMidi": "", "verses": 3}, {"num": "80", "title": "いまあたえられる", "old": "", "pd": false, "cr": "Music: 駱維道", "midi": "", "status": "copyrighted", "tune": "BENG-LI", "amenMidi": ""}, {"num": "81", "title": "主のしょくたくをかこみ", "old": "", "pd": false, "cr": "Words, Music: 新垣壬敏(JASRAC)", "midi": "", "status": "copyrighted", "tune": "MARANA THA", "amenMidi": ""}, {"num": "82", "title": "いまこそここに", "old": "", "pd": false, "cr": "Music: 1969 Hope Publishing Co.", "midi": "", "status": "copyrighted", "tune": "NOW", "amenMidi": ""}, {"num": "83", "title": "せいなるかな", "old": "旧546 二編236", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "ZUM SANCTUS", "amenMidi": "", "verses": 3}, {"num": "84", "title": "せいなるかみよ", "old": "", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "AGIOS O THEOS", "amenMidi": "", "verses": 1}, {"num": "85", "title": "サントサントサント", "old": "", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "SANTO", "amenMidi": "", "verses": 1}, {"num": "86", "title": "よのつみのぞく", "old": "ともに29", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "CHRISTE, DU LAMM GOTTES", "amenMidi": "", "verses": 3}, {"num": "87", "title": "つみなきこひつじ", "old": "旧257", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "O LAMM GOTTES, UNSCHULDIG", "amenMidi": "", "verses": 3}, {"num": "88", "title": "こころにあいを", "old": "二編255", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "CANTERBURY / SONG 13", "amenMidi": "", "verses": 1}, {"num": "89", "title": "ともにいてください", "old": "", "pd": false, "cr": "Words, Music: Ateliers et Presses de Taizé", "midi": "", "status": "copyrighted", "tune": "STAY WITH US", "amenMidi": ""}, {"num": "90", "title": "主よ、きたりしゅくしたまえ", "old": "", "pd": false, "cr": "Words, Music: Strube Verlag", "midi": "", "status": "copyrighted", "tune": "KOMM, HERR, SEGNE UNS", "amenMidi": ""}, {"num": "91", "title": "かみのめぐみゆたかにうけ", "old": "", "pd": false, "cr": "Setting: 1972 Augsburg Fortress", "midi": "", "status": "melody_pd", "tune": "THE ASH GLOVE", "amenMidi": "", "verses": 4}, {"num": "92", "title": "主よ、わたしたちの主よ（ゆるされたよろこび）", "old": "", "pd": false, "cr": "Words, Music: 1992, 日本基督教団出版局", "midi": "", "status": "copyrighted", "tune": "HAKEN", "amenMidi": ""}, {"num": "94", "title": "わが主よ、すべてを", "old": "旧57 旧419", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "ST. PETER", "amenMidi": "", "verses": 5}, {"num": "95", "title": "せいなるれいよ", "old": "旧251", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "ABERYSTWYTH", "amenMidi": "", "verses": 2}, {"num": "96", "title": "めぐみあれしもべらに", "old": "旧6 旧226", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "OLD 124TH", "amenMidi": "", "verses": 5}, {"num": "97", "title": "ひつじかいのひつじかいよ", "old": "旧211", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "DORT", "amenMidi": "", "verses": 5}, {"num": "98", "title": "みどりのまきばに", "old": "旧213", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "KAMI NO HITO", "amenMidi": "", "verses": 3}, {"num": "99", "title": "主イェスよ、われらの", "old": "二編111", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "WESTMINSTER ABBEY", "amenMidi": "", "verses": 3}, {"num": "100", "title": "ききたまえわれらのいのり", "old": "", "pd": false, "cr": "Setting: Concordia Publishing House", "midi": "", "status": "melody_pd", "tune": "ISTE CONFESSOR / ROUEN", "amenMidi": "", "verses": 6}, {"num": "101", "title": "いのちとひかりたもうかみよ", "old": "旧191 旧429", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "AURELIA", "amenMidi": "", "verses": 4}, {"num": "102", "title": "まったきあいあたえる主よ", "old": "旧428", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "PERFECT LOVE", "amenMidi": "", "verses": 3}, {"num": "103", "title": "主よ、いまふたりは", "old": "旧13 こども58", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "NUN DANKET ALL", "amenMidi": "", "verses": 3}, {"num": "104", "title": "あいするふたりに", "old": "", "pd": false, "cr": "Setting: John Weaver", "midi": "", "status": "melody_pd", "tune": "O WALY WALY", "amenMidi": "", "verses": 5}, {"num": "105", "title": "ガリラヤのむらを", "old": "二編5", "pd": false, "cr": "Music: Oxford University Press (1923)", "midi": "", "status": "copyrighted", "tune": "CHILDHOOD", "amenMidi": ""}, {"num": "106", "title": "みまえにあつまり", "old": "", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "TALLIS' ORDINAL", "amenMidi": "", "verses": 5}, {"num": "107", "title": "主イエスのみなは", "old": "二編15", "pd": false, "cr": "Music: 1958 Augsburg Fortress", "midi": "", "status": "copyrighted", "tune": "NAME OF JESUS", "amenMidi": ""}, {"num": "108", "title": "ねむれ、主にありて", "old": "旧477", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "REST", "amenMidi": "", "verses": 4}, {"num": "109", "title": "てんちはすべて", "old": "", "pd": false, "cr": "Words, Music: Bärenreiter-Verlag", "midi": "", "status": "copyrighted", "tune": "MEINEM GOTT GEHÖRT DIE WELT", "amenMidi": ""}, {"num": "110", "title": "しはひそかに", "old": "", "pd": false, "cr": "Music: Jerry A. Dadap", "midi": "", "status": "copyrighted", "tune": "PAGYAO", "amenMidi": ""}, {"num": "111", "title": "しんじてあおぎみる", "old": "旧488", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "SWEET BY-AND-BY", "amenMidi": "", "verses": 4}, {"num": "112", "title": "イェスよ、みくにに", "old": "こども61", "pd": false, "cr": "Words, Music: Ateliers et Presses de Taizé", "midi": "", "status": "copyrighted", "tune": "JESUS, REMEMBER ME", "amenMidi": ""}, {"num": "113", "title": "いかにさいわいなひと", "old": "", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "GENEVAN 1", "amenMidi": "", "verses": 3}, {"num": "114", "title": "たみよ、主につかえよ", "old": "", "pd": false, "cr": "Music: 1985 Hope Publishing Co.", "midi": "", "status": "copyrighted", "tune": "PSALM 2 (Hopson)", "amenMidi": ""}, {"num": "115", "title": "あさごとに主にいのる", "old": "", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "GENEVAN 5", "amenMidi": "", "verses": 3}, {"num": "116", "title": "主よ、わたしたちの主よ（そのなはぜんち）", "old": "", "pd": false, "cr": "Words, Music: Strube Verlag", "midi": "", "status": "copyrighted", "tune": "HERR, UNSER HERRSCHER", "amenMidi": ""}, {"num": "117", "title": "かみをしらぬもの", "old": "", "pd": false, "cr": "Music: CRC Publications", "midi": "", "status": "copyrighted", "tune": "MAPLE AVENUE", "amenMidi": ""}, {"num": "118", "title": "てんはかみのえいこうをものがたり", "old": "", "pd": false, "cr": "Music (答唱): ©1997, 日本基督教団出版局", "midi": "", "status": "copyrighted", "tune": "PSALM 19 / TONE 8", "amenMidi": ""}, {"num": "119", "title": "ちからのみかみよ", "old": "", "pd": false, "cr": "Words, Music: AILM", "midi": "", "status": "copyrighted", "tune": "LAHORE", "amenMidi": ""}, {"num": "120", "title": "主はわがかいぬし", "old": "二編41", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "CRIMOND", "amenMidi": "", "verses": 6}, {"num": "121", "title": "主はわがぼくしゃ", "old": "二編6", "pd": false, "cr": "Music: The Grail Ltd.", "midi": "", "status": "copyrighted", "tune": "GELINEAU 23", "amenMidi": ""}, {"num": "122", "title": "ちとそこにみちる", "old": "", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "GENEVAN 24", "amenMidi": "", "verses": 5}, {"num": "123", "title": "ひらけ、とこしえのとびらよ", "old": "", "pd": false, "cr": "Music: United Church Press", "midi": "", "status": "copyrighted", "tune": "ISRAELI FOLK MELODY", "amenMidi": ""}, {"num": "124", "title": "主よ、わがたましいは", "old": "", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "GENEVAN 25", "amenMidi": "", "verses": 5}, {"num": "125", "title": "いかにさいわいなことだろう", "old": "", "pd": false, "cr": "Words, Music: C. D. Rockey", "midi": "", "status": "copyrighted", "tune": "ROCKEY", "amenMidi": ""}, {"num": "126", "title": "かんしゃしてあたらしいうたでさんびせよ", "old": "", "pd": false, "cr": "Words, Music: 韓国讚頌歌公會", "midi": "", "status": "copyrighted", "tune": "PSALM 33 (Korea)", "amenMidi": ""}, {"num": "127", "title": "みめぐみあふれる", "old": "", "pd": false, "cr": "Music: The Lutheran World Federation", "midi": "", "status": "copyrighted", "tune": "FINNISH FOLK MELODY", "amenMidi": ""}, {"num": "128", "title": "あくはつみびとの", "old": "二編99 二編110", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "GENEVAN 36 / PSALM 36", "amenMidi": "", "verses": 3}, {"num": "129", "title": "わたしののぞみは", "old": "", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "ABRIDGE", "amenMidi": "", "verses": 4}, {"num": "130", "title": "かれたるたにまに", "old": "二編109", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "GENEVAN 42", "amenMidi": "", "verses": 5}, {"num": "131", "title": "たにがわのみずをもとめて", "old": "ともに19", "pd": false, "cr": "Music: 高田三郎(JASRAC)", "midi": "", "status": "copyrighted", "tune": "TANIGAWA", "amenMidi": ""}, {"num": "132", "title": "かれたたにまにののしかが", "old": "旧322 旧413", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "ST. IGNATIUS", "amenMidi": "", "verses": 5}, {"num": "133", "title": "みかみはさけどころ", "old": "", "pd": false, "cr": "Words, Music: Juan A. Espinosa", "midi": "", "status": "copyrighted", "tune": "FUERZA", "amenMidi": ""}, {"num": "134", "title": "かみよ、われをあわれみ", "old": "", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "SONG 24", "amenMidi": "", "verses": 5}, {"num": "135", "title": "あわれみをたまえ", "old": "", "pd": false, "cr": "Music: Abingdon Press", "midi": "", "status": "copyrighted", "tune": "MASSACHUSETTS", "amenMidi": ""}, {"num": "136", "title": "わがたまもくして", "old": "", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "CHESHIRE", "amenMidi": "", "verses": 6}, {"num": "137", "title": "せいなる主のいえで", "old": "", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "GENEVAN 65", "amenMidi": "", "verses": 6}, {"num": "138", "title": "ぜんちよ、かみにむかって", "old": "旧549F", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "OPENING SENTENCES", "amenMidi": "", "verses": 6}, {"num": "139", "title": "かみがわたしたちをあわれみ", "old": "", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "CHANT 67", "amenMidi": "", "verses": 8}, {"num": "140", "title": "みかみのすまいは", "old": "", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "BROTHER JAMES' AIR", "amenMidi": "", "verses": 3}, {"num": "141", "title": "主よ、わがたすけよ", "old": "旧88 旧197", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "ST. ANNE", "amenMidi": "", "verses": 5}, {"num": "142", "title": "主はわがかくれが", "old": "", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "ABBEY", "amenMidi": "", "verses": 5}, {"num": "143", "title": "主をほめ、主にかんしゃせよ", "old": "", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "DAS IST KÖSTLICH", "amenMidi": "", "verses": 4}, {"num": "144", "title": "主にむかってよろこびうたおう（主にむかって）", "old": "", "pd": false, "cr": "Music (答唱): 1997, 日本基督教団出版局", "midi": "", "status": "copyrighted", "tune": "TONE 2", "amenMidi": ""}, {"num": "145", "title": "ぜんちよ、主にうたえよ", "old": "", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "GENEVAN 96", "amenMidi": "", "verses": 3}, {"num": "146", "title": "主はこられる", "old": "", "pd": false, "cr": "Words, Music: 1992, 日本基督教団出版局", "midi": "", "status": "copyrighted", "tune": "ATARASHII UTA", "amenMidi": ""}, {"num": "147", "title": "あたらしいうたを主に", "old": "", "pd": false, "cr": "Music: John Fenstermaker", "midi": "", "status": "copyrighted", "tune": "FENSTERMAKER", "amenMidi": ""}, {"num": "148", "title": "ぜんちよ、主にむかい", "old": "旧4 旧5 旧539", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "GENEVAN 100 / OLD 100TH", "amenMidi": "", "verses": 4}, {"num": "149", "title": "わがたまたたえよ", "old": "旧10", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "ST. NICHOLAS", "amenMidi": "", "verses": 5}, {"num": "150", "title": "主よ、あなたのせいれいを", "old": "", "pd": false, "cr": "Music: Richard Proulx", "midi": "", "status": "copyrighted", "tune": "PROULX", "amenMidi": ""}, {"num": "151", "title": "主をほめたたえよ（すべてのひとびと）", "old": "", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "LOBT GOTT DEN HERRN, IHR HEIDEN ALL", "amenMidi": "", "verses": 2}, {"num": "152", "title": "みめぐみふかき主に", "old": "旧12", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "GENEVAN 118 / RENDEZ À DIEU", "amenMidi": "", "verses": 5}, {"num": "153", "title": "さいわいなひと", "old": "", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "WOHL DENEN", "amenMidi": "", "verses": 4}, {"num": "154", "title": "みことばはわたしのよろこび", "old": "", "pd": false, "cr": "Music: 高浪晋一(JASRAC)", "midi": "", "status": "copyrighted", "tune": "SHU NO MIKOTOBA", "amenMidi": ""}, {"num": "155", "title": "やまべにむかいて", "old": "旧301", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "SANDON", "amenMidi": "", "verses": 4}, {"num": "156", "title": "めをあげ、わたしはみる", "old": "旧301", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "SANDON", "amenMidi": "", "verses": 4}, {"num": "157", "title": "いざかたれ、主のたみよ", "old": "旧6", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "GENEVAN 124 / OLD 124TH", "amenMidi": "", "verses": 3}, {"num": "158", "title": "とらわれのたみ", "old": "", "pd": false, "cr": "Music: 1973 Hope Publishing Co.", "midi": "", "status": "copyrighted", "tune": "SHEAVES", "amenMidi": ""}, {"num": "159", "title": "主がたてなければ", "old": "", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "GENEVAN 127", "amenMidi": "", "verses": 3}, {"num": "160", "title": "ふかきなやみより", "old": "", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "AUS TIEFER NOT", "amenMidi": "", "verses": 5}, {"num": "161", "title": "みよ、主のかぞくが", "old": "", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "HINE MA TOV", "amenMidi": "", "verses": 1}, {"num": "162", "title": "みよ、きょうだいが", "old": "", "pd": false, "cr": "Words, Music: 日本基督教団出版局", "midi": "", "status": "copyrighted", "tune": "KYOUDAI", "amenMidi": ""}, {"num": "163", "title": "みめぐみふかい主に", "old": "二編42", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "MONKLAND", "amenMidi": "", "verses": 10}, {"num": "164", "title": "バビロンのながれの", "old": "", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "KAS DZIEDAJA", "amenMidi": "", "verses": 5}, {"num": "165", "title": "こころをつくして", "old": "旧1", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "GENEVAN 138 / PSALM 138", "amenMidi": "", "verses": 3}, {"num": "166", "title": "主は、わたしをきわめ", "old": "", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "FEDERAL STREET", "amenMidi": "", "verses": 4}, {"num": "167", "title": "てんにいますかみよ", "old": "", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "CAITHNESS", "amenMidi": "", "verses": 6}, {"num": "168", "title": "てんにいますかみよ", "old": "", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "CAITHNESS", "amenMidi": "", "verses": 6}, {"num": "169", "title": "ハレルヤ。主をほめたたえ", "old": "旧20", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "LOBE DEN HERREN, O MEINE SEELE", "amenMidi": "", "verses": 6}, {"num": "170", "title": "わがたましいよ、主をたたえよ", "old": "旧14", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "GEDULD, DIE SOLL'N WIR HABEN", "amenMidi": "", "verses": 6}, {"num": "171", "title": "かみさまのあいは", "old": "こども88", "pd": false, "cr": "Words, Music: あかし書房", "midi": "", "status": "copyrighted", "tune": "KAMISAMA NO AI", "amenMidi": ""}, {"num": "172", "title": "ハレルヤ、うたえ", "old": "", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "GENEVAN 150", "amenMidi": "", "verses": 2}, {"num": "173", "title": "あれちよ、よろこべ", "old": "", "pd": false, "cr": "Music: 1990 Hope Publishing Co.", "midi": "", "status": "copyrighted", "tune": "STERLING", "amenMidi": ""}, {"num": "174", "title": "あがめよ、わがたましい", "old": "", "pd": false, "cr": "Music: Oxford University Press", "midi": "", "status": "copyrighted", "tune": "WOODLANDS", "amenMidi": ""}, {"num": "175", "title": "わがこころは", "old": "旧95", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "MARY'S SONG", "amenMidi": "", "verses": 5}, {"num": "176", "title": "マニフィカート", "old": "", "pd": false, "cr": "Words, Music: 1987 Wild Goose Resource Group, Iona Community", "midi": "", "status": "copyrighted", "tune": "MAGNIFICAT (Iona)", "amenMidi": ""}, {"num": "177", "title": "マニフィカート", "old": "", "pd": false, "cr": "Music: Ateliers et Presses de Taizé", "midi": "", "status": "copyrighted", "tune": "MAGNIFICAT (Taizé)", "amenMidi": ""}, {"num": "178", "title": "あがめます主を", "old": "", "pd": false, "cr": "Words, Music: AILM", "midi": "", "status": "copyrighted", "tune": "GUNUNG NONA", "amenMidi": ""}, {"num": "179", "title": "わたしのこころは", "old": "", "pd": false, "cr": "Words, Music: 1997, 日本基督教団出版局", "midi": "", "status": "copyrighted", "tune": "MAGD", "amenMidi": ""}, {"num": "180", "title": "さらせたまえ", "old": "", "pd": true, "cr": "Words: 1992, 日本基督教団出版局", "midi": "", "status": "pd", "tune": "NUNC DIMITTIS (Bourgeois)", "amenMidi": "", "verses": 3}, {"num": "181", "title": "主よ、いまこそ", "old": "旧560", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "NUNC DIMITTIS (Turle)", "amenMidi": "", "verses": 3}, {"num": "182", "title": "ほめうたうたえ", "old": "", "pd": false, "cr": "Music: 1983 Hope Publishing Co.", "midi": "", "status": "copyrighted", "tune": "MERLE'S TUNE", "amenMidi": ""}, {"num": "183", "title": "イェスのみなに", "old": "二編13", "pd": false, "cr": "Music: Oxford University Press (1931)", "midi": "", "status": "copyrighted", "tune": "KING'S WESTON", "amenMidi": ""}, {"num": "184", "title": "アブラハム、アブラハム", "old": "", "pd": false, "cr": "Music: Uitgeverij G.F. Callenbach bv", "midi": "", "status": "copyrighted", "tune": "ABRAHAM, ABRAHAM", "amenMidi": ""}, {"num": "185", "title": "たびにつかれて", "old": "", "pd": false, "cr": "Music: Walton Music Corporation", "midi": "", "status": "copyrighted", "tune": "JACOB'S LADDER", "amenMidi": ""}, {"num": "186", "title": "エジプトのイスラエルに", "old": "二編174", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "GO DOWN, MOSES", "amenMidi": "", "verses": 3}, {"num": "187", "title": "よろこびのうたで", "old": "", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "ADON OLAM", "amenMidi": "", "verses": 3}, {"num": "188", "title": "うたえ、デボラ", "old": "", "pd": false, "cr": "Words, Music: The United Methodist Publishing House", "midi": "", "status": "copyrighted", "tune": "DEBORA", "amenMidi": ""}, {"num": "189", "title": "ちいさいこどもの", "old": "こども100", "pd": false, "cr": "Words, Music: 1983, 日本基督教団出版局", "midi": "", "status": "copyrighted", "tune": "SAMUEL", "amenMidi": ""}, {"num": "190", "title": "ヨセフのいいなずけ", "old": "", "pd": false, "cr": "Music: 1984 Hope Publishing Co.", "midi": "", "status": "copyrighted", "tune": "ANNUNCIATION", "amenMidi": ""}, {"num": "191", "title": "われらむかえん、すくいのひかり", "old": "", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "UT QUEANT LAXIS", "amenMidi": "", "verses": 4}, {"num": "192", "title": "主イエス・キリストはわれらのみち", "old": "", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "ST. JAMES", "amenMidi": "", "verses": 5}, {"num": "193", "title": "かみのししゃ、そのなヨハネ", "old": "", "pd": false, "cr": "Music: Interkerklijke Stichting voor het kerklied", "midi": "", "status": "copyrighted", "tune": "KWAM VAN GODSWEGE", "amenMidi": ""}, {"num": "194", "title": "かみさまはそのひとりごを", "old": "こども5", "pd": false, "cr": "Music: 小山章三(JASRAC)", "midi": "", "status": "copyrighted", "tune": "HITORIGO", "amenMidi": ""}, {"num": "195", "title": "まかれたたね", "old": "", "pd": false, "cr": "Music: 1978 Augsburg Fortress", "midi": "", "status": "copyrighted", "tune": "WALHOF", "amenMidi": ""}, {"num": "196", "title": "主のうちにこそ", "old": "", "pd": false, "cr": "Words, Music: 韓国讚頌歌公會", "midi": "", "status": "copyrighted", "tune": "BIBLICAL SONG", "amenMidi": ""}, {"num": "197", "title": "ああ主のひとみ", "old": "旧243", "pd": false, "cr": "Words, Music: 日本基督教団出版局", "midi": "", "status": "copyrighted", "tune": "SHU NO HITOMI", "amenMidi": ""}, {"num": "198", "title": "にひきのさかなと", "old": "こども104", "pd": false, "cr": "Words, Music: 1983, 日本基督教団出版局", "midi": "", "status": "copyrighted", "tune": "AGAPE", "amenMidi": ""}, {"num": "199", "title": "ひとつぶのからしだねのよう", "old": "", "pd": false, "cr": "Music: 1987 Hope Publishing Co.", "midi": "", "status": "copyrighted", "tune": "MUSTERD SEED", "amenMidi": ""}, {"num": "200", "title": "ちいさいひつじが", "old": "こども79", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "ENDSLEIGH / SALVATORI", "amenMidi": "", "verses": 4}, {"num": "201", "title": "てんしのことばも", "old": "", "pd": false, "cr": "Music: Oxford University Press", "midi": "", "status": "copyrighted", "tune": "BRIDEGROOM", "amenMidi": ""}, {"num": "202", "title": "よろこびとさかえにみつ", "old": "旧53", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "O QUANTA QUALIA", "amenMidi": "", "verses": 3}, {"num": "203", "title": "きょうこそ主のひなり", "old": "", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "LONDON NEW", "amenMidi": "", "verses": 5}, {"num": "204", "title": "よろこびのひよ", "old": "旧54", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "MENDEBRAS", "amenMidi": "", "verses": 4}, {"num": "205", "title": "きょうはひかりが", "old": "旧55 こども11", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "ALL SAINTS / INNOCENTS", "amenMidi": "", "verses": 5}, {"num": "206", "title": "なのかのたびじ", "old": "旧56", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "FAITHFUL GUIDE", "amenMidi": "", "verses": 4}, {"num": "207", "title": "ほめよ主を", "old": "", "pd": false, "cr": "Music: Richard W. Dirksen", "midi": "", "status": "copyrighted", "tune": "DECATUR PLACE", "amenMidi": ""}, {"num": "208", "title": "主なるかみよ、よるはさりぬ", "old": "旧24", "pd": false, "cr": "Setting: Concordia Publishing House", "midi": "", "status": "melody_pd", "tune": "CHRISTE SANCTORUM", "amenMidi": "", "verses": 6}, {"num": "209", "title": "めさめよ、こころよ", "old": "旧22", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "MELCOMBE", "amenMidi": "", "verses": 5}, {"num": "210", "title": "くるあさごとに", "old": "旧23", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "DIX", "amenMidi": "", "verses": 4}, {"num": "211", "title": "あさかぜしずかにふきて", "old": "旧30", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "CONSOLATION", "amenMidi": "", "verses": 3}, {"num": "212", "title": "さんいつのかみよ", "old": "旧37B", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "O LUX BEATA TRINITAS", "amenMidi": "", "verses": 3}, {"num": "213", "title": "みかみをたたえよ（さびしきこよいも）", "old": "旧36", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "TALLIS' CANON", "amenMidi": "", "verses": 6}, {"num": "214", "title": "わがたまのひかり", "old": "旧38", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "GROSSER GOTT / HURSLEY", "amenMidi": "", "verses": 6}, {"num": "215", "title": "こころをはずませ", "old": "二編228", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "WERDE MUNTER", "amenMidi": "", "verses": 4}, {"num": "216", "title": "つきはのぼりて", "old": "こども138", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "DER MOND IST AUFGEGANGEN", "amenMidi": "", "verses": 5}, {"num": "217", "title": "いちにちのしごとをおえ", "old": "旧42 旧349", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "FLEMMING", "amenMidi": "", "verses": 5}, {"num": "218", "title": "ひくれてやみはせまり", "old": "旧39", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "EVENTIDE", "amenMidi": "", "verses": 5}, {"num": "219", "title": "ゆうひおちて", "old": "旧49", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "PAX", "amenMidi": "", "verses": 4}, {"num": "220", "title": "ひかげしずかに", "old": "旧51 旧434", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "ALETTA", "amenMidi": "", "verses": 4}, {"num": "221", "title": "このひのつとめ", "old": "", "pd": false, "cr": "Words, Music: Merseburger Verlag", "midi": "", "status": "copyrighted", "tune": "RUHET VON DES TAGES MÜH", "amenMidi": ""}, {"num": "222", "title": "キリストよ、ひかりの主よ", "old": "", "pd": false, "cr": "Music: G.I.A. Publications, Inc.", "midi": "", "status": "copyrighted", "tune": "MIGHTY SAVIOR", "amenMidi": ""}, {"num": "223", "title": "つくられたものは", "old": "旧75", "pd": false, "cr": "Music: Oxford University Press", "midi": "", "status": "copyrighted", "tune": "LASST UNS ERFREUEN", "amenMidi": ""}, {"num": "224", "title": "われらのかみくすしき主よ", "old": "旧73", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "WUNDERBARER KÖNIG", "amenMidi": "", "verses": 4}, {"num": "225", "title": "すべてのものらよ", "old": "旧421 二編40", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "BETHLEHEM", "amenMidi": "", "verses": 3}, {"num": "226", "title": "かがやくひをあおぐとき", "old": "二編161", "pd": false, "cr": "Words, Music: Manna Music Inc.", "midi": "", "status": "copyrighted", "tune": "O STORE GUD", "amenMidi": ""}, {"num": "227", "title": "主のまことは", "old": "旧85", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "LEONI", "amenMidi": "", "verses": 5}, {"num": "228", "title": "つくりぬしなる主", "old": "二編88", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "CONDITOR ALME", "amenMidi": "", "verses": 5}, {"num": "229", "title": "いまきたりませ", "old": "二編96", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "NUN KOMM, DER HEIDEN HEILAND", "amenMidi": "", "verses": 5}, {"num": "230", "title": "おきよとよぶこえ", "old": "旧174", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "WACHT AUF", "amenMidi": "", "verses": 3}, {"num": "231", "title": "ひさしくまちにし（すくいの主きたり）", "old": "旧94", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "VENI EMMANUEL", "amenMidi": "", "verses": 4}, {"num": "232", "title": "かみのみこはよにこられた", "old": "", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "GOTTES SOHN IST KOMMEN", "amenMidi": "", "verses": 6}, {"num": "233", "title": "たかくとをあげよ", "old": "", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "MACHT HOCH DIE TÜR", "amenMidi": "", "verses": 4}, {"num": "234", "title": "ヨルダンのきしで", "old": "二編101", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "PUER NOBIS", "amenMidi": "", "verses": 5}, {"num": "235", "title": "ひさしくまちにし（イェスよ、きたりて）", "old": "旧231", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "STUTTGART", "amenMidi": "", "verses": 4}, {"num": "236", "title": "みはりのひとよ", "old": "旧218", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "WATCHMAN", "amenMidi": "", "verses": 4}, {"num": "237", "title": "きけ、あれのから", "old": "", "pd": false, "cr": "Music: Henry H. Bancroft", "midi": "", "status": "copyrighted", "tune": "ASCENSION", "amenMidi": ""}, {"num": "238", "title": "さばきをつたえよ", "old": "", "pd": false, "cr": "Music: The Church Hymnal Corporation", "midi": "", "status": "copyrighted", "tune": "HERALD, SOUND", "amenMidi": ""}, {"num": "239", "title": "おうなるキリストは", "old": "二編38", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "IRISH", "amenMidi": "", "verses": 5}, {"num": "240", "title": "主イェスはちかいと", "old": "二編48", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "MERTON", "amenMidi": "", "verses": 5}, {"num": "241", "title": "きたりたまえわれらの主よ", "old": "二編112", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "SWISS NOEL", "amenMidi": "", "verses": 3}, {"num": "242", "title": "主をまちのぞむアドヴェント", "old": "", "pd": false, "cr": "Words, Music: Christophorus-Verlag", "midi": "", "status": "copyrighted", "tune": "WIR SAGEN EUCH AN DEN LIEBEN ADVENT", "amenMidi": ""}, {"num": "243", "title": "やみはふかまり", "old": "", "pd": false, "cr": "Words, Music: Bärenreiter-Verlag", "midi": "", "status": "copyrighted", "tune": "DIE NACHT IST VORGEDRUNGEN", "amenMidi": ""}, {"num": "244", "title": "キリストはあすおいでになる", "old": "ともに44", "pd": false, "cr": "Words, Music: 1967 B. FELDMAN & CO., Ltd. (EMI)", "midi": "", "status": "copyrighted", "tune": "POTTER", "amenMidi": ""}, {"num": "245", "title": "よのならぬさきに", "old": "二編87", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "DIVINUM MYSTERIUM", "amenMidi": "", "verses": 5}, {"num": "246", "title": "てんのかなたから", "old": "旧101", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "VOM HIMMEL HOCH", "amenMidi": "", "verses": 7}, {"num": "247", "title": "いまこそこえあげ", "old": "旧102", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "IN DULCI JUBILO", "amenMidi": "", "verses": 5}, {"num": "248", "title": "エッサイのねより", "old": "旧96", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "ES IST EIN ROS ENTSPRUNGEN", "amenMidi": "", "verses": 3}, {"num": "249", "title": "おさなご主イエスよ", "old": "旧110", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "O HEILIGER GEIST / O JESULEIN SÜSS", "amenMidi": "", "verses": 5}, {"num": "250", "title": "主にあるひとびと", "old": "", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "LOBT GOTT, IHR CHRISTEN ALLE GLEICH", "amenMidi": "", "verses": 6}, {"num": "251", "title": "ひつじかいむれをまもるよるに", "old": "", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "WINCHESTER OLD", "amenMidi": "", "verses": 6}, {"num": "252", "title": "ひつじはねむれり", "old": "旧119", "pd": false, "cr": "Music: 日本基督教団出版局", "midi": "", "status": "copyrighted", "tune": "KŌRIN", "amenMidi": ""}, {"num": "253", "title": "おどれ、わがこころ", "old": "", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "FRÖHLICH SOLL MEIN HERZE SPRINGEN", "amenMidi": "", "verses": 5}, {"num": "254", "title": "ことりもとびさるふゆのさなか", "old": "", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "JESOUS AHTONHIA / UNE JEUNE PUCELLE", "amenMidi": "", "verses": 4}, {"num": "255", "title": "いけるものすべて", "old": "旧100", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "PICARDY", "amenMidi": "", "verses": 4}, {"num": "256", "title": "まぶねのかたえに", "old": "旧107", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "ICH STEH AN DEINER KRIPPEN HIER", "amenMidi": "", "verses": 6}, {"num": "257", "title": "めざめよ、たかくうたえ", "old": "二編49", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "YORKSHIRE", "amenMidi": "", "verses": 4}, {"num": "258", "title": "まきびとひつじを", "old": "旧103 二編242", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "THE FIRST NOWELL", "amenMidi": "", "verses": 5}, {"num": "259", "title": "いそぎきたれ、主にあるたみ", "old": "旧111 旧284 二編245", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "ADESTE FIDELES", "amenMidi": "", "verses": 4}, {"num": "260", "title": "いざうたえ、いざいわえ", "old": "旧108 こども26", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "SICILIAN MARINERS", "amenMidi": "", "verses": 3}, {"num": "261", "title": "もろびとこぞりて", "old": "旧112 二編246 こども28", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "ANTIOCH", "amenMidi": "", "verses": 4}, {"num": "262", "title": "きけ、てんしのうた", "old": "旧98", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "MENDELSSOHN", "amenMidi": "", "verses": 3}, {"num": "263", "title": "あらののはてに", "old": "旧106 二編243", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "GLORIA / IRIS", "amenMidi": "", "verses": 5}, {"num": "264", "title": "きよしこのよる", "old": "旧109 二編244 こども27", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "STILLE NACHT", "amenMidi": "", "verses": 3}, {"num": "265", "title": "あめなるかみには", "old": "旧114", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "CAROL", "amenMidi": "", "verses": 4}, {"num": "266", "title": "イェスはうまれた", "old": "旧99", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "GWALCHMAI", "amenMidi": "", "verses": 4}, {"num": "267", "title": "ああベツレヘムよ", "old": "旧115", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "ST. LOUIS", "amenMidi": "", "verses": 4}, {"num": "268", "title": "あさひはのぼりて", "old": "旧97", "pd": false, "cr": "Music: 日本基督教団出版局", "midi": "", "status": "copyrighted", "tune": "CHRISTMAS DAY", "amenMidi": ""}, {"num": "269", "title": "かいばおけにすやすやと", "old": "", "pd": false, "cr": "Setting: Oxford University Press (1931)", "midi": "", "status": "melody_pd", "tune": "CRADLE SONG", "amenMidi": "", "verses": 3}, {"num": "270", "title": "かみはひとりごを", "old": "", "pd": false, "cr": "Words, Music: Bärenreiter-Verlag", "midi": "", "status": "copyrighted", "tune": "ALSO LIEBT GOTT DIE ARGE WELT", "amenMidi": ""}, {"num": "271", "title": "よろこびはむねに", "old": "ともに42", "pd": false, "cr": "Music: Merseburger Verlag", "midi": "", "status": "copyrighted", "tune": "SIBELIUS", "amenMidi": ""}, {"num": "272", "title": "おやすみなさい", "old": "", "pd": false, "cr": "Words, Music: The John Donald Robb Musical Trust", "midi": "", "status": "copyrighted", "tune": "A LA RU", "amenMidi": ""}, {"num": "273", "title": "このきよきよるに", "old": "", "pd": false, "cr": "Music: Hänssler-Verlag / Setting: Bärenreiter-Verlag", "midi": "", "status": "copyrighted", "tune": "DU KIND, ZU DIESER HEILGEN ZEIT", "amenMidi": ""}, {"num": "274", "title": "すくいぬしキリストよ", "old": "", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "O SÜSSER HERRE JESU CHRIST", "amenMidi": "", "verses": 8}, {"num": "275", "title": "やみをゆくものは", "old": "旧89 旧193", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "DUNDEE", "amenMidi": "", "verses": 5}, {"num": "276", "title": "あかつきのそらのうつくしいほしよ", "old": "旧346", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "WIE SCHÖN LEUCHTET", "amenMidi": "", "verses": 4}, {"num": "277", "title": "つみなきかみのこ", "old": "", "pd": false, "cr": "Setting: Oxford University Press (1975)", "midi": "", "status": "melody_pd", "tune": "SOLEMNIS HAEC FESTIVITAS", "amenMidi": "", "verses": 6}, {"num": "278", "title": "くらきやみにほしひかり", "old": "旧118", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "MORNING STAR", "amenMidi": "", "verses": 4}, {"num": "279", "title": "ふるさとをはなれてとおく", "old": "", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "ISLA DEL ENCANTO", "amenMidi": "", "verses": 4}, {"num": "280", "title": "まぶねのなかに", "old": "旧121 こども30", "pd": false, "cr": "Music: 日本基督教団出版局", "midi": "", "status": "copyrighted", "tune": "MABUNE", "amenMidi": ""}, {"num": "281", "title": "おおいなるかみは", "old": "", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "TALLIS' ORDINAL", "amenMidi": "", "verses": 6}, {"num": "282", "title": "おさない主のみやもうでは", "old": "", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "OLD 120TH", "amenMidi": "", "verses": 4}, {"num": "283", "title": "ふかいあいにより", "old": "", "pd": false, "cr": "Music: Hymns Ancient & Modern / 1985 Hope Publishing Co.", "midi": "", "status": "copyrighted", "tune": "AGINCOURT / DEO GRACIAS", "amenMidi": ""}, {"num": "284", "title": "あれののなかで", "old": "", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "AUS DER TIEFE RUFE ICH / HEINLEIN", "amenMidi": "", "verses": 4}, {"num": "285", "title": "たかきやまのうえ", "old": "二編44", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "DEUS TUORUM MILITUM", "amenMidi": "", "verses": 5}, {"num": "286", "title": "（※初行索引未掲載・Tune: CARLISLE）", "old": "", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "CARLISLE", "amenMidi": "", "verses": 4}, {"num": "287", "title": "ナザレのむらざと", "old": "旧272", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "ST. PETERSBURG", "amenMidi": "", "verses": 6}, {"num": "288", "title": "めぐみにかがやき", "old": "旧132", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "EVAN", "amenMidi": "", "verses": 5}, {"num": "289", "title": "みどりもふかき", "old": "旧122", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "NAZARETH", "amenMidi": "", "verses": 3}, {"num": "290", "title": "おどりでるすがたで", "old": "ともに32", "pd": false, "cr": "Words, Music: Stainer & Bell Ltd.", "midi": "", "status": "copyrighted", "tune": "LORD OF THE DANCE", "amenMidi": ""}, {"num": "291", "title": "みかみのざをすて", "old": "", "pd": false, "cr": "Music: Ronald Arnatt", "midi": "", "status": "copyrighted", "tune": "SALEM HARBOR", "amenMidi": ""}, {"num": "292", "title": "しょうりをたたえて", "old": "旧137 二編90", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "PANGE LINGUA", "amenMidi": "", "verses": 5}, {"num": "293", "title": "すくいのぬしはつみもなしに", "old": "", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "CHRISTUS, DER UNS SELIG MACHT", "amenMidi": "", "verses": 8}, {"num": "294", "title": "ひとよ、ながつみの", "old": "二編99 二編110", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "PSALM 36 / O MENSCH, BEWEIN", "amenMidi": "", "verses": 2}, {"num": "295", "title": "みよ、十字架を", "old": "旧41", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "O WELT, ICH MUSS DICH LASSEN", "amenMidi": "", "verses": 6}, {"num": "296", "title": "いのちのいのちよ", "old": "旧140", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "JESU, MEINES LEBENS LEBEN", "amenMidi": "", "verses": 6}, {"num": "297", "title": "さかえの主イエスの", "old": "旧142", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "HAMBURG", "amenMidi": "", "verses": 5}, {"num": "298", "title": "ああ主はたがため", "old": "旧138", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "BALLERMA", "amenMidi": "", "verses": 5}, {"num": "299", "title": "うつりゆくよにも", "old": "旧139", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "RATHBUN", "amenMidi": "", "verses": 4}, {"num": "300", "title": "十字架のもとに", "old": "旧262", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "ST. CHRISTOPHER", "amenMidi": "", "verses": 3}, {"num": "301", "title": "ふかいきずとながれるちに", "old": "二編16", "pd": false, "cr": "Words, Music: 1958 Augsburg Fortress", "midi": "", "status": "copyrighted", "tune": "MARLEE", "amenMidi": ""}, {"num": "302", "title": "くらいゲッセマネ", "old": "旧260F", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "PETRA / REDHEAD", "amenMidi": "", "verses": 4}, {"num": "303", "title": "おかのうえの主の十字架", "old": "二編182", "pd": false, "cr": "Music: George Bennard（1958年没・戦時加算）", "midi": "", "status": "copyrighted", "tune": "OLD RUGGED CROSS", "amenMidi": ""}, {"num": "304", "title": "いばらのかんむりを主にかぶせて", "old": "旧120", "pd": false, "cr": "Setting: 1978 Augsburg Fortress", "midi": "", "status": "melody_pd", "tune": "KINGSFOLD", "amenMidi": "", "verses": 3}, {"num": "305", "title": "イェスのになった十字架は", "old": "", "pd": false, "cr": "Music: Apostolaat voor Kerkelijk Leven", "midi": "", "status": "copyrighted", "tune": "SUTTER", "amenMidi": ""}, {"num": "306", "title": "あなたもそこにいたのか", "old": "二編177", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "WERE YOU THERE", "amenMidi": "", "verses": 4}, {"num": "307", "title": "ダビデのこ、ホサナ", "old": "こども32", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "HOSIANNA", "amenMidi": "", "verses": 1}, {"num": "308", "title": "えいこうとさんびとほまれ", "old": "旧129", "pd": false, "cr": "Music: Schola Antiqua Inc.", "midi": "", "status": "copyrighted", "tune": "GLORIA, LAUS, ET HONOR", "amenMidi": ""}, {"num": "309", "title": "あがないの主に", "old": "旧129 旧334", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "VALET WILL ICH DIR GEBEN", "amenMidi": "", "verses": 4}, {"num": "310", "title": "ちしおしたたる", "old": "旧136", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "HERZLICH TUT MICH VERLANGEN", "amenMidi": "", "verses": 5}, {"num": "311", "title": "ちしおしたたる", "old": "旧136", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "HERZLICH TUT MICH VERLANGEN", "amenMidi": "", "verses": 6}, {"num": "312", "title": "こうかいをわたり", "old": "", "pd": false, "cr": "Setting: Oxford University Press (1975)", "midi": "", "status": "melody_pd", "tune": "SOLEMNIS HAEC FESTIVITAS", "amenMidi": "", "verses": 5}, {"num": "313", "title": "あいするイェス", "old": "", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "HERZLIEBSTER JESU", "amenMidi": "", "verses": 5}, {"num": "314", "title": "かみのくにのいのちのきよ", "old": "", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "PARADICSOMNAK", "amenMidi": "", "verses": 5}, {"num": "315", "title": "いばらのかんむりかぶせられ", "old": "こども116", "pd": false, "cr": "Words, Music: 1983, 日本基督教団出版局", "midi": "", "status": "copyrighted", "tune": "IBARA", "amenMidi": ""}, {"num": "316", "title": "ふっかつの主は", "old": "旧150 旧156", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "CHRIST IST ERSTANDEN", "amenMidi": "", "verses": 3}, {"num": "317", "title": "主はわがつみゆえ", "old": "二編100", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "CHRIST LAG IN TODESBANDEN", "amenMidi": "", "verses": 7}, {"num": "318", "title": "しょうりのこえを", "old": "", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "AVE VIRGO VIRGINUM / GAUDEAMUS PARITER", "amenMidi": "", "verses": 5}, {"num": "319", "title": "かがやきのこのひ", "old": "", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "ERSCHIENEN IST DER HERRLICH TAG", "amenMidi": "", "verses": 5}, {"num": "320", "title": "むすこよ、むすめよ / ハレルヤ、ハレルヤ（むすこよ、むすめよ）", "old": "", "pd": false, "cr": "Setting: The Church Hymnal Corporation", "midi": "", "status": "melody_pd", "tune": "O FILII ET FILIAE", "amenMidi": "", "verses": 5}, {"num": "321", "title": "しずかなよろこび", "old": "二編104", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "MIT FREUDEN ZART", "amenMidi": "", "verses": 4}, {"num": "322", "title": "てんのざにいます", "old": "旧147", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "GELOBT SEI GOTT / VULPIUS", "amenMidi": "", "verses": 6}, {"num": "323", "title": "よろこびいわえ、わがこころよ", "old": "旧153", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "AUF, AUF, MEIN HERZ", "amenMidi": "", "verses": 5}, {"num": "324", "title": "主イエスはすすみて", "old": "二編39", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "BANGOR", "amenMidi": "", "verses": 5}, {"num": "325", "title": "キリスト・イェスは", "old": "旧148 こども41", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "EASTER HYMN", "amenMidi": "", "verses": 3}, {"num": "326", "title": "ちよ、こえたかく", "old": "旧154 旧369", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "LANCASHIRE / SMART", "amenMidi": "", "verses": 3}, {"num": "327", "title": "すべてのたみよ、よろこべ", "old": "旧151", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "RESURRECTION", "amenMidi": "", "verses": 3}, {"num": "328", "title": "たたかいはおわり / ハレルヤ、ハレルヤ（たたかいはおわり）", "old": "旧146 二編247", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "PALESTRINA / VICTORY", "amenMidi": "", "verses": 4}, {"num": "329", "title": "めざめよ、うたえよ", "old": "", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "CHESTERFIELD / RICHMOND", "amenMidi": "", "verses": 5}, {"num": "330", "title": "かみのれいが", "old": "", "pd": false, "cr": "Music: Hank Beebe", "midi": "", "status": "copyrighted", "tune": "BICKFORD", "amenMidi": ""}, {"num": "331", "title": "主はよみがえられた", "old": "", "pd": false, "cr": "Words, Music: Ateliers et Presses de Taizé", "midi": "", "status": "copyrighted", "tune": "SURREXIT DOMINUS VERE", "amenMidi": ""}, {"num": "332", "title": "おそれをすてさり", "old": "", "pd": false, "cr": "Words, Music: Metho Press Ltd.", "midi": "", "status": "copyrighted", "tune": "ARGENTINA (Sosa)", "amenMidi": ""}, {"num": "333", "title": "主のふっかつ、ハレルヤ", "old": "", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "MFURAHINI, HALELUYA", "amenMidi": "", "verses": 4}, {"num": "334", "title": "よみがえりのひに", "old": "", "pd": false, "cr": "Music: 1987 Hope Publishing Co.", "midi": "", "status": "copyrighted", "tune": "EMMAUS", "amenMidi": ""}, {"num": "335", "title": "われらの主イエスは", "old": "二編54", "pd": false, "cr": "Music: 高浪晋一(JASRAC)", "midi": "", "status": "copyrighted", "tune": "TATAEYO", "amenMidi": ""}, {"num": "336", "title": "主のしょうてんこそ", "old": "旧157", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "ES IST GEWISSLICH / NUN FREUT EUCH", "amenMidi": "", "verses": 3}, {"num": "337", "title": "たたえよ、このひ", "old": "", "pd": false, "cr": "Setting: Oxford University Press (1927)", "midi": "", "status": "melody_pd", "tune": "LLANFAIR", "amenMidi": "", "verses": 5}, {"num": "338", "title": "しょうりのよろこび", "old": "", "pd": false, "cr": "Music: Henry V. Gerike", "midi": "", "status": "copyrighted", "tune": "ASCENDED TRIUMPH", "amenMidi": ""}, {"num": "339", "title": "きたれせいれいよ（われらのこころに）", "old": "旧178", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "KOMM, GOTT SCHÖPFER / VENI CREATOR", "amenMidi": "", "verses": 6}, {"num": "340", "title": "きたれせいれいよ（われらのこころに）", "old": "旧178 ともに46", "pd": false, "cr": "Music: Edward B. Marks Music Corp.", "midi": "", "status": "copyrighted", "tune": "LEDERHOUSE", "amenMidi": ""}, {"num": "341", "title": "きたれせいれい、わが主", "old": "二編103", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "KOMM, HEILIGER GEIST, HERRE GOTT", "amenMidi": "", "verses": 5}, {"num": "342", "title": "かみのれいよ、いまくだり", "old": "旧183", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "MORECAMBE", "amenMidi": "", "verses": 6}, {"num": "343", "title": "せいれいよ、くだりて", "old": "旧499", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "FILL ME NOW / PARACLETE", "amenMidi": "", "verses": 5}, {"num": "344", "title": "せいれいのかみ、きよきあいよ", "old": "二編17", "pd": false, "cr": "Music: Oxford University Press", "midi": "", "status": "copyrighted", "tune": "DOWN AMPNEY", "amenMidi": ""}, {"num": "345", "title": "せいれいのちからにあふれ", "old": "", "pd": false, "cr": "Music: 著作権表記あり", "midi": "", "status": "copyrighted", "tune": "SHELDONIAN", "amenMidi": ""}, {"num": "346", "title": "きたれせいれいよ（しんずるむれに）", "old": "", "pd": false, "cr": "Music: Oxford University Press", "midi": "", "status": "copyrighted", "tune": "ABBOT'S LEIGH", "amenMidi": ""}, {"num": "347", "title": "たたえよ、せいれいを", "old": "", "pd": false, "cr": "Music: G.I.A. Publications, Inc.", "midi": "", "status": "copyrighted", "tune": "JULION", "amenMidi": ""}, {"num": "348", "title": "かみのいきよ", "old": "旧177", "pd": false, "cr": "Music: 1992, 日本基督教団出版局", "midi": "", "status": "copyrighted", "tune": "KAMI NO IKI YO 1", "amenMidi": ""}, {"num": "349", "title": "かみのいきよ", "old": "旧177", "pd": false, "cr": "Music: 1992, 日本基督教団出版局", "midi": "", "status": "copyrighted", "tune": "KAMI NO IKI YO 2", "amenMidi": ""}, {"num": "350", "title": "きたれよ、せいれい", "old": "旧181", "pd": false, "cr": "Music: 高浪晋一(JASRAC)", "midi": "", "status": "copyrighted", "tune": "AI NO HONO", "amenMidi": ""}, {"num": "351", "title": "せいなるせいなる", "old": "旧66 二編241 こども8", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "NICAEA", "amenMidi": "", "verses": 4}, {"num": "352", "title": "きたれぜんのうの主", "old": "旧67", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "ITALIAN HYMN / MOSCOW", "amenMidi": "", "verses": 4}, {"num": "353", "title": "ちち・こ・せいれいの（ひとりのかみ）", "old": "旧70", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "OLD 22ND", "amenMidi": "", "verses": 3}, {"num": "354", "title": "てんのかみ、いのります", "old": "", "pd": false, "cr": "Music: Elena G. Maquiso / Setting: UMPH", "midi": "", "status": "copyrighted", "tune": "HALAD", "amenMidi": ""}, {"num": "355", "title": "主をほめよわがこころ", "old": "旧3 旧76", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "LYONS", "amenMidi": "", "verses": 4}, {"num": "356", "title": "インマヌエルの主イェスこそ", "old": "旧161", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "EINER IST KÖNIG / JESUS IST KOMMEN", "amenMidi": "", "verses": 4}, {"num": "357", "title": "ちからにみちたる（主なるかみは）", "old": "旧77", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "ELLACOMBE", "amenMidi": "", "verses": 4}, {"num": "358", "title": "こひつじをばほめたたえよ", "old": "旧164", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "DIADEMATA", "amenMidi": "", "verses": 4}, {"num": "359", "title": "ひつじかいは", "old": "二編2", "pd": false, "cr": "Music: The Westminster Press", "midi": "", "status": "copyrighted", "tune": "HINMAN", "amenMidi": ""}, {"num": "360", "title": "ひとのめには", "old": "二編153", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "JOANNA / ST. DENIO", "amenMidi": "", "verses": 4}, {"num": "361", "title": "このよはみな", "old": "旧90", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "TERRA BEATA / TERRA PATRIS", "amenMidi": "", "verses": 3}, {"num": "362", "title": "そうぞうの主", "old": "", "pd": false, "cr": "Music: Oxford University Press", "midi": "", "status": "copyrighted", "tune": "WILDERNESS", "amenMidi": ""}, {"num": "363", "title": "みかみのちからは", "old": "", "pd": false, "cr": "Music: Oxford University Press", "midi": "", "status": "copyrighted", "tune": "FOREST GREEN", "amenMidi": ""}, {"num": "364", "title": "いのちとあいにみつ", "old": "", "pd": false, "cr": "Music: 1989 Hope Publishing Co.", "midi": "", "status": "copyrighted", "tune": "WESTCHASE", "amenMidi": ""}, {"num": "365", "title": "ふるいとしはゆく", "old": "", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "DAS ALTE JAHR VERGANGEN IST", "amenMidi": "", "verses": 5}, {"num": "366", "title": "くいあらためつつ", "old": "", "pd": false, "cr": "Setting: Concordia Publishing House", "midi": "", "status": "melody_pd", "tune": "ROK NOVÝ", "amenMidi": "", "verses": 7}, {"num": "367", "title": "いだいなみかみの", "old": "旧411", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "WAREHAM", "amenMidi": "", "verses": 6}, {"num": "368", "title": "あたらしいとしをむかえて", "old": "", "pd": false, "cr": "Music: 山田敬", "midi": "", "status": "copyrighted", "tune": "EGUCHI", "amenMidi": ""}, {"num": "369", "title": "われら主にある", "old": "", "pd": false, "cr": "Words, Music: ©韓国讚頌歌公會", "midi": "", "status": "copyrighted", "tune": "ILRYU NEUN HAN KAJOK", "amenMidi": ""}, {"num": "370", "title": "おもいもことばも", "old": "旧388", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "SONG 34", "amenMidi": "", "verses": 5}, {"num": "371", "title": "このこどもたちが", "old": "", "pd": false, "cr": "Music: 1997, 日本基督教団出版局", "midi": "", "status": "copyrighted", "tune": "KODOMOTACHI", "amenMidi": ""}, {"num": "372", "title": "いくせんまんのははたちの", "old": "二編70", "pd": false, "cr": "Music: 大中恩(JASRAC)", "midi": "", "status": "copyrighted", "tune": "PEACE ON EARTH", "amenMidi": ""}, {"num": "373", "title": "たたかいつかれたたみに", "old": "", "pd": false, "cr": "Music: Max Miller", "midi": "", "status": "copyrighted", "tune": "MARSH CHAPEL", "amenMidi": ""}, {"num": "374", "title": "おやすみよ", "old": "", "pd": false, "cr": "Music: Francisco F. Feliciano", "midi": "", "status": "copyrighted", "tune": "TAGULAYLAY", "amenMidi": ""}, {"num": "375", "title": "たまものとうたを", "old": "", "pd": false, "cr": "Music: 1975 Hope Publishing Co.", "midi": "", "status": "copyrighted", "tune": "LIGHT", "amenMidi": ""}, {"num": "376", "title": "ひとのちえとことばをこえ", "old": "", "pd": false, "cr": "Words, Music: Francisco F. Feliciano", "midi": "", "status": "copyrighted", "tune": "CATUROG NA NONOY", "amenMidi": ""}, {"num": "377", "title": "かみはわがとりで", "old": "旧267", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "EIN FESTE BURG", "amenMidi": "", "verses": 4}, {"num": "378", "title": "えいこうは主にあれ", "old": "旧282", "pd": false, "cr": "Music: 小泉功(JASRAC)", "midi": "", "status": "copyrighted", "tune": "REFORMATION", "amenMidi": ""}, {"num": "379", "title": "このよにあかしたてて", "old": "旧470 二編4", "pd": false, "cr": "Music: Oxford University Press", "midi": "", "status": "copyrighted", "tune": "SINE NOMINE", "amenMidi": ""}, {"num": "380", "title": "しんこうのつばさを", "old": "", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "SONG 67", "amenMidi": "", "verses": 5}, {"num": "381", "title": "ちからにみちたる（わがかみの）", "old": "旧82", "pd": false, "cr": "Music: Faber Music Ltd.", "midi": "", "status": "copyrighted", "tune": "DUNEDIN", "amenMidi": ""}, {"num": "382", "title": "ちからにみちたる（わがかみの）", "old": "旧82 旧411", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "LOUVAN", "amenMidi": "", "verses": 5}, {"num": "383", "title": "あかしびとのむれ", "old": "", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "ST. FULBERT", "amenMidi": "", "verses": 5}, {"num": "384", "title": "たてもぶきもなく", "old": "", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "SALVATION", "amenMidi": "", "verses": 4}, {"num": "385", "title": "はないろどるはるを", "old": "", "pd": false, "cr": "Music: ©高浪晋一(JASRAC)", "midi": "", "status": "copyrighted", "tune": "INOCHI", "amenMidi": ""}, {"num": "386", "title": "ひとははたけをよくたがやし", "old": "旧422", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "WIR PFLÜGEN", "amenMidi": "", "verses": 4}, {"num": "387", "title": "かりいれの主を", "old": "旧423", "pd": false, "cr": "Setting: Concordia Publishing House", "midi": "", "status": "melody_pd", "tune": "WIE LIEBLICH IST DER MAIEN", "amenMidi": "", "verses": 3}, {"num": "388", "title": "主のめぐみゆたかなり", "old": "旧425", "pd": false, "cr": "Words, Music: The Chinese Christian Literature Council Ltd.", "midi": "", "status": "copyrighted", "tune": "HSUAN PI'NG", "amenMidi": ""}, {"num": "389", "title": "みかみをたたえよ（こえをあげて）", "old": "ともに47", "pd": false, "cr": "Music: Breitkopf & Härtel", "midi": "", "status": "copyrighted", "tune": "SOI KUNNIAKSI LUOJAN", "amenMidi": ""}, {"num": "390", "title": "主はきょうかいのもといとなり", "old": "旧191 旧429", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "AURELIA", "amenMidi": "", "verses": 4}, {"num": "391", "title": "キリストよ、すくいのかみ", "old": "旧195", "pd": false, "cr": "Setting: Concordia Publishing House", "midi": "", "status": "melody_pd", "tune": "ISTE CONFESSOR / ROUEN", "amenMidi": "", "verses": 4}, {"num": "392", "title": "主のつよいみうでよ", "old": "", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "LOBT GOTT DEN HERRN, IHR HEIDEN ALL", "amenMidi": "", "verses": 4}, {"num": "393", "title": "こころをひとつに", "old": "", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "HERZ UND HERZ VEREINT ZUSAMMEN", "amenMidi": "", "verses": 4}, {"num": "394", "title": "しんこううけつぎ", "old": "旧198", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "ST. CATHERINE", "amenMidi": "", "verses": 3}, {"num": "395", "title": "たちてはくずるる", "old": "旧88 旧197", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "ST. ANNE", "amenMidi": "", "verses": 4}, {"num": "396", "title": "よろこべつねに", "old": "", "pd": false, "cr": "Music: Bärenreiter-Verlag", "midi": "", "status": "copyrighted", "tune": "IN DEM HERREN FREUET EUCH", "amenMidi": ""}, {"num": "397", "title": "主のおしえのべつたえ", "old": "二編12", "pd": false, "cr": "Words, Music: ©韓国讚頌歌公會", "midi": "", "status": "copyrighted", "tune": "GLADSOME TIDINGS", "amenMidi": ""}, {"num": "398", "title": "ひかりさすあさ", "old": "", "pd": false, "cr": "Words, Music: 韓国讚頌歌公會", "midi": "", "status": "copyrighted", "tune": "LIFE", "amenMidi": ""}, {"num": "399", "title": "さすらいのたみよ", "old": "", "pd": false, "cr": "Words, Music: 1997, 日本基督教団出版局", "midi": "", "status": "copyrighted", "tune": "AYUMI", "amenMidi": ""}, {"num": "400", "title": "たとえとうはくずれ", "old": "二編45", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "KIRKEN / LINDEMAN", "amenMidi": "", "verses": 5}, {"num": "401", "title": "しもべらよ、みこえきけ", "old": "旧224", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "PADERBORN", "amenMidi": "", "verses": 4}, {"num": "402", "title": "いともとうとき", "old": "旧502", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "HANKEY / TELL THE STORY", "amenMidi": "", "verses": 3}, {"num": "403", "title": "きけよ、あいとしんりの", "old": "旧453", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "MESSAGE", "amenMidi": "", "verses": 3}, {"num": "404", "title": "あまつましみず", "old": "旧217 旧430", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "HOME", "amenMidi": "", "verses": 5}, {"num": "405", "title": "すべてのひとに", "old": "旧225", "pd": false, "cr": "Music: 岡本敏明(JASRAC)", "midi": "", "status": "copyrighted", "tune": "FUKUIN", "amenMidi": ""}, {"num": "406", "title": "せいれいゆたかに", "old": "", "pd": false, "cr": "Music: Oxford University Press", "midi": "", "status": "copyrighted", "tune": "GONFALON ROYAL", "amenMidi": ""}, {"num": "407", "title": "このよのすべては", "old": "二編11", "pd": false, "cr": "Music: Evangelisch-reformierten Kirchen (Zürich)", "midi": "", "status": "copyrighted", "tune": "DIE SACH IST DEIN", "amenMidi": ""}, {"num": "408", "title": "このよのもので", "old": "ともに50", "pd": false, "cr": "Setting: Mrs. William M. France", "midi": "", "status": "melody_pd", "tune": "DURROW", "amenMidi": "", "verses": 4}, {"num": "409", "title": "すくいのみちを", "old": "ともに1", "pd": false, "cr": "Music: 高田三郎(JASRAC)", "midi": "", "status": "copyrighted", "tune": "ECUMENICAL", "amenMidi": ""}, {"num": "410", "title": "のぼれよ、ぎのたいよう", "old": "", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "SONNE DER GERECHTIGKEIT", "amenMidi": "", "verses": 5}, {"num": "411", "title": "うたがいまよいの", "old": "旧159 旧385", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "ST. ASAPH", "amenMidi": "", "verses": 4}, {"num": "412", "title": "むかし主イエスの", "old": "旧234A", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "TRIUMPH NO.2", "amenMidi": "", "verses": 4}, {"num": "413", "title": "キリストのうでは", "old": "", "pd": false, "cr": "Music: Oxford University Press", "midi": "", "status": "copyrighted", "tune": "ST. BOTOLPH", "amenMidi": ""}, {"num": "414", "title": "せかいのともと", "old": "二編71", "pd": false, "cr": "Music: 日本基督教団出版局", "midi": "", "status": "copyrighted", "tune": "TOKYO CONVENTION", "amenMidi": ""}, {"num": "415", "title": "せかいのともと", "old": "二編71", "pd": false, "cr": "Music: 小泉功(JASRAC)", "midi": "", "status": "copyrighted", "tune": "TOKYO", "amenMidi": ""}, {"num": "416", "title": "かみのたみは", "old": "二編145", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "SAME BREAD", "amenMidi": "", "verses": 4}, {"num": "417", "title": "せいれいによりて", "old": "ともに31", "pd": false, "cr": "Words, Music: F.E.L. Church Publications Ltd.", "midi": "", "status": "copyrighted", "tune": "ST. BRENDAN'S", "amenMidi": ""}, {"num": "418", "title": "キリストのしもべたちよ", "old": "", "pd": false, "cr": "Words, Melody: V. Santiago", "midi": "", "status": "copyrighted", "tune": "DHAASEREE", "amenMidi": ""}, {"num": "419", "title": "さあ、ともにいきよう", "old": "", "pd": false, "cr": "Words, Music: Bärenreiter-Verlag", "midi": "", "status": "copyrighted", "tune": "DAMIT AUS FREMDEN FREUNDE WERDEN", "amenMidi": ""}, {"num": "420", "title": "おんなとおとことちせいとあいと", "old": "", "pd": false, "cr": "Words, Melody: Colin A. Gibson", "midi": "", "status": "copyrighted", "tune": "MAKILING", "amenMidi": ""}, {"num": "421", "title": "となりびとはだれでしょう / ウリエイウッソン", "old": "", "pd": false, "cr": "Music: 김순세 Kim Soon-Sae（1931– ）", "midi": "", "status": "copyrighted", "tune": "URIE IUSSON", "amenMidi": ""}, {"num": "422", "title": "主よ、このじだいに", "old": "", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "VERLEIH UNS FRIEDEN", "amenMidi": "", "verses": 1}, {"num": "423", "title": "ひとがこのせかいに", "old": "", "pd": false, "cr": "Words, Music: Interkerkelijke Stichting voor het Kerklied", "midi": "", "status": "copyrighted", "tune": "MAREZ OYENS", "amenMidi": ""}, {"num": "424", "title": "うつくしいだいちは", "old": "", "pd": false, "cr": "Words, Music: Elena G. Maquiso", "midi": "", "status": "copyrighted", "tune": "DUMAGUETE", "amenMidi": ""}, {"num": "425", "title": "こすずめも、くじらも", "old": "", "pd": false, "cr": "Music: G.I.A. Publications, Inc.", "midi": "", "status": "copyrighted", "tune": "ROEDER", "amenMidi": ""}, {"num": "426", "title": "わたしたちをいかす", "old": "", "pd": false, "cr": "Music: 1990 Hope Publishing Co.", "midi": "", "status": "copyrighted", "tune": "AMSTEIN", "amenMidi": ""}, {"num": "427", "title": "ああ、うつくしいしぜん", "old": "", "pd": false, "cr": "Words, Music: Francisco F. Feliciano", "midi": "", "status": "copyrighted", "tune": "WASDIN PANG IPAAD", "amenMidi": ""}, {"num": "428", "title": "かみはごらんになった", "old": "", "pd": false, "cr": "Music: ©高浪晋一(JASRAC)", "midi": "", "status": "copyrighted", "tune": "NOZOMI", "amenMidi": ""}, {"num": "429", "title": "せかいのどこかで", "old": "", "pd": false, "cr": "Music: ©高浪晋一(JASRAC)", "midi": "", "status": "copyrighted", "tune": "SEKAI", "amenMidi": ""}, {"num": "430", "title": "とびらのそとに", "old": "旧240 旧269", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "ST. EDITH / ST. HILDA", "amenMidi": "", "verses": 3}, {"num": "431", "title": "よろこばしいこえひびかせ", "old": "旧263", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "LENOX", "amenMidi": "", "verses": 5}, {"num": "432", "title": "おもにをおうもの", "old": "旧120 旧238", "pd": false, "cr": "Music: Oxford University Press", "midi": "", "status": "copyrighted", "tune": "KINGSFOLD", "amenMidi": ""}, {"num": "433", "title": "あるがままわれを", "old": "旧271S", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "WOODWORTH", "amenMidi": "", "verses": 6}, {"num": "434", "title": "主よ、みもとに", "old": "旧320", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "BETHANY", "amenMidi": "", "verses": 5}, {"num": "435", "title": "主よ、みもとに", "old": "旧320", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "HORBURY", "amenMidi": "", "verses": 5}, {"num": "436", "title": "十字架のちに", "old": "旧515", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "WELCOME VOICE", "amenMidi": "", "verses": 4}, {"num": "437", "title": "ゆけどもゆけども", "old": "旧244", "pd": false, "cr": "Music: 小山章三(JASRAC)", "midi": "", "status": "copyrighted", "tune": "COME TO ME", "amenMidi": ""}, {"num": "438", "title": "わかきよげんしゃ", "old": "旧125", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "BLAIRGOWRIE", "amenMidi": "", "verses": 5}, {"num": "439", "title": "くらいよる", "old": "", "pd": false, "cr": "Music: The United Methodist Publishing House", "midi": "", "status": "copyrighted", "tune": "HAIZ", "amenMidi": ""}, {"num": "440", "title": "そなえていのれ", "old": "旧363", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "STRAF MICH NICHT", "amenMidi": "", "verses": 4}, {"num": "441", "title": "しんこうをもて", "old": "旧268", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "OLIVET", "amenMidi": "", "verses": 4}, {"num": "442", "title": "はかりもしれない", "old": "旧246", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "MERCY", "amenMidi": "", "verses": 6}, {"num": "443", "title": "かんむりもてんのざも", "old": "旧124", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "MARGARET", "amenMidi": "", "verses": 5}, {"num": "444", "title": "きづかせてください", "old": "", "pd": false, "cr": "Words, Music: 1997, 日本基督教団出版局", "midi": "", "status": "copyrighted", "tune": "BIAG", "amenMidi": ""}, {"num": "445", "title": "ゆるしてください", "old": "", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "DETROIT", "amenMidi": "", "verses": 4}, {"num": "446", "title": "主がてをとっておこせば", "old": "ともに3", "pd": false, "cr": "Music: 新垣壬敏(JASRAC)", "midi": "", "status": "copyrighted", "tune": "KAMI NO MIWAZA", "amenMidi": ""}, {"num": "447", "title": "かみのみこころは", "old": "二編98", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "WAS MEIN GOTT WILL", "amenMidi": "", "verses": 4}, {"num": "448", "title": "おまねきにこたえました", "old": "旧53", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "O QUANTA QUALIA", "amenMidi": "", "verses": 4}, {"num": "449", "title": "ちとせのいわよ", "old": "旧260S", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "TOPLADY", "amenMidi": "", "verses": 4}, {"num": "450", "title": "しにしょうりされた", "old": "", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "ST. MAGNUS", "amenMidi": "", "verses": 5}, {"num": "451", "title": "くすしきみめぐみ", "old": "二編167", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "AMAZING GRACE / NEW BRITAIN", "amenMidi": "", "verses": 5}, {"num": "452", "title": "かみはわたしをすくいだされた", "old": "", "pd": false, "cr": "Music: 1984, Ray W. Urwin", "midi": "", "status": "copyrighted", "tune": "THOMAS MERTON", "amenMidi": ""}, {"num": "453", "title": "なにひとつもたないで", "old": "", "pd": false, "cr": "Words, Music: Christophorus-Verlag", "midi": "", "status": "copyrighted", "tune": "DE HEER HEEFT MIJ", "amenMidi": ""}, {"num": "454", "title": "あいするかみにのみ", "old": "旧304", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "WER NUR DEN LIEBEN GOTT", "amenMidi": "", "verses": 5}, {"num": "455", "title": "かみはわたしのつよいみかた", "old": "旧266", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "IST GOTT FÜR MICH", "amenMidi": "", "verses": 6}, {"num": "456", "title": "わがたましいをあいするイェスよ", "old": "旧273A", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "MARTYN", "amenMidi": "", "verses": 4}, {"num": "457", "title": "かみはわがちから", "old": "旧208 旧286", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "DUKE STREET", "amenMidi": "", "verses": 5}, {"num": "458", "title": "しんこうこそたびじを", "old": "旧270", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "THE STAFF OF THE FAITH", "amenMidi": "", "verses": 4}, {"num": "459", "title": "かいぬしわが主よ", "old": "旧354 こども34", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "BRADBURY / SHEPHERD", "amenMidi": "", "verses": 3}, {"num": "460", "title": "やさしきみちしるべの", "old": "旧288", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "LUX BENIGNA", "amenMidi": "", "verses": 4}, {"num": "461", "title": "みめぐみゆたけき", "old": "旧294", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "HE LEADETH ME", "amenMidi": "", "verses": 4}, {"num": "462", "title": "はてしもしれぬ", "old": "旧292", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "PILOT", "amenMidi": "", "verses": 3}, {"num": "463", "title": "わがゆくみち", "old": "旧494", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "PROVIDENCE", "amenMidi": "", "verses": 3}, {"num": "464", "title": "ほめたたえよう", "old": "旧534", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "PHILLIPS", "amenMidi": "", "verses": 3}, {"num": "465", "title": "かみともにいまして", "old": "旧405 二編23", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "RANKIN", "amenMidi": "", "verses": 3}, {"num": "466", "title": "やまじこえて", "old": "旧404 旧478", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "GOLDEN HILL", "amenMidi": "", "verses": 6}, {"num": "467", "title": "われらをみちびく", "old": "二編22", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "CWM RHONDDA", "amenMidi": "", "verses": 4}, {"num": "468", "title": "かみをたたえよ", "old": "二編137", "pd": false, "cr": "Music: Conference of American Rabbi", "midi": "", "status": "copyrighted", "tune": "FEAST OF LIGHTS / MAOZ TSUR", "amenMidi": ""}, {"num": "469", "title": "よきちからにわれかこまれ", "old": "ともに37 ともに38", "pd": false, "cr": "Music, Setting: Merseburger Verlag", "midi": "", "status": "copyrighted", "tune": "VON GUTEN MÄCHTEN", "amenMidi": ""}, {"num": "470", "title": "やさしいめが", "old": "ともに8 こども120", "pd": false, "cr": "Music: 小山章三(JASRAC)", "midi": "", "status": "copyrighted", "tune": "YASASHII ME", "amenMidi": ""}, {"num": "471", "title": "しょうりをのぞみ", "old": "二編164", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "WE SHALL OVERCOME", "amenMidi": "", "verses": 6}, {"num": "472", "title": "あさごとに主は", "old": "", "pd": false, "cr": "Music: mundorgel Verlag GmbH", "midi": "", "status": "copyrighted", "tune": "ER WECKT MICH", "amenMidi": ""}, {"num": "473", "title": "せかいののぞみなる主よ", "old": "二編43", "pd": false, "cr": "Music: 1992, 日本基督教団出版局", "midi": "", "status": "copyrighted", "tune": "HOPE OF THE WORLD", "amenMidi": ""}, {"num": "474", "title": "わがみののぞみは", "old": "旧280", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "THE SOLID ROCK", "amenMidi": "", "verses": 4}, {"num": "475", "title": "あめなるよろこび", "old": "旧352 旧367 二編150", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "BEECHER", "amenMidi": "", "verses": 4}, {"num": "476", "title": "あめなるよろこび", "old": "旧352 二編150", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "HYFRYDOL", "amenMidi": "", "verses": 4}, {"num": "477", "title": "主イエスをおもえば", "old": "旧347 旧353", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "JESU DULCIS MEMORIA", "amenMidi": "", "verses": 5}, {"num": "478", "title": "どんなものでも", "old": "", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "VON GOTT WILL ICH NICHT LASSEN", "amenMidi": "", "verses": 6}, {"num": "479", "title": "よろこびは主のうちに", "old": "", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "IN DIR IST FREUDE", "amenMidi": "", "verses": 2}, {"num": "480", "title": "あたらしいときをめざし", "old": "", "pd": false, "cr": "Words, Music: Imprensa Metodista", "midi": "", "status": "copyrighted", "tune": "MOMENTO NOVO", "amenMidi": ""}, {"num": "481", "title": "すくいの主イエスの", "old": "旧259", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "IN BABILONE", "amenMidi": "", "verses": 4}, {"num": "482", "title": "わが主イェスいとうるわし", "old": "旧166", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "CRUSADER HYMN / SCHÖNSTER HERR JESU", "amenMidi": "", "verses": 4}, {"num": "483", "title": "わが主イェスよ、ひたすら", "old": "旧321", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "PRENTISS", "amenMidi": "", "verses": 4}, {"num": "484", "title": "あいの主イェスは / 主われをあいす", "old": "旧461 こども35", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "JESUS LOVES ME", "amenMidi": "", "verses": 4}, {"num": "485", "title": "このよをあいするかみは", "old": "ともに39", "pd": false, "cr": "Words, Music: Strube Verlag", "midi": "", "status": "copyrighted", "tune": "GOTT LIEBT DIESE WELT", "amenMidi": ""}, {"num": "486", "title": "うえているひとと", "old": "", "pd": false, "cr": "Words, Music: Peter Janssens Musik Verlag", "midi": "", "status": "copyrighted", "tune": "BRICH MIT DEN HUNGRIGEN DEIN BROT", "amenMidi": ""}, {"num": "487", "title": "イェス、イェス", "old": "", "pd": false, "cr": "Music: 1969 Hope Publishing Co.", "midi": "", "status": "copyrighted", "tune": "CHEREPONI", "amenMidi": ""}, {"num": "488", "title": "このよにつくられた", "old": "", "pd": false, "cr": "Setting: G.I.A. Publications, Inc.", "midi": "", "status": "melody_pd", "tune": "LACQUIPARLE", "amenMidi": "", "verses": 1}, {"num": "489", "title": "めぐみのかみさま", "old": "こども80", "pd": false, "cr": "Words, Music: 日本基督教団出版局", "midi": "", "status": "copyrighted", "tune": "SHU NO MIKATE", "amenMidi": ""}, {"num": "490", "title": "かみさまにかんしゃ", "old": "こども85", "pd": false, "cr": "Music: 小山章三(JASRAC)", "midi": "", "status": "copyrighted", "tune": "KANSHA", "amenMidi": ""}, {"num": "491", "title": "えいえんのひかりよ", "old": "", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "ACH BLEIB BEI UNS", "amenMidi": "", "verses": 5}, {"num": "492", "title": "みかみをたたえるこころこそは", "old": "旧11", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "SIMPSON / SPOHR", "amenMidi": "", "verses": 5}, {"num": "493", "title": "いつくしみふかい", "old": "旧312 二編60 こども72", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "CONVERSE / WHAT A FRIEND", "amenMidi": "", "verses": 3}, {"num": "494", "title": "ガリラヤのかぜ", "old": "旧214 旧228", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "MISSIONARY HYMN", "amenMidi": "", "verses": 3}, {"num": "495", "title": "しずけきいのりの", "old": "旧310", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "SWEET HOUR", "amenMidi": "", "verses": 3}, {"num": "496", "title": "しずけきゅうべの", "old": "旧48", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "TWILIGHT", "amenMidi": "", "verses": 6}, {"num": "497", "title": "このよのつとめ", "old": "旧313", "pd": false, "cr": "Music: 津川主一(JASRAC)", "midi": "", "status": "copyrighted", "tune": "UCHI NARU MIYA", "amenMidi": ""}, {"num": "498", "title": "みち、しんり、いのち", "old": "", "pd": false, "cr": "Music: Stainer & Bell Ltd.", "midi": "", "status": "copyrighted", "tune": "THE CALL", "amenMidi": ""}, {"num": "499", "title": "へいわのどうぐと", "old": "", "pd": false, "cr": "Music: Theodore Presser Co. / 音楽之友社", "midi": "", "status": "copyrighted", "tune": "DICKINSON COLLEGE", "amenMidi": ""}, {"num": "500", "title": "かみよ、みまえに", "old": "旧58", "pd": false, "cr": "Music: 1992, 日本基督教団出版局", "midi": "", "status": "copyrighted", "tune": "INORI", "amenMidi": ""}, {"num": "501", "title": "主よ、わたしたちはいのります", "old": "", "pd": false, "cr": "Music: 高浪晋一(JASRAC)", "midi": "", "status": "copyrighted", "tune": "ATARASHII TOKI", "amenMidi": ""}, {"num": "502", "title": "ひかりのあるまに", "old": "旧326", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "WARWICK", "amenMidi": "", "verses": 4}, {"num": "503", "title": "ひかりにいます主", "old": "二編28", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "GRACE CHURCH", "amenMidi": "", "verses": 5}, {"num": "504", "title": "主よ、みてもて", "old": "旧285 旧365", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "JEWETT", "amenMidi": "", "verses": 4}, {"num": "505", "title": "あゆませてください", "old": "旧353", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "MARYTON", "amenMidi": "", "verses": 4}, {"num": "506", "title": "すべては主のため", "old": "旧340", "pd": false, "cr": "Copyright by NOVELLO & COMPANY LIMITED (Shinko Music)", "midi": "", "status": "copyrighted", "tune": "ALL FOR JESUS", "amenMidi": ""}, {"num": "507", "title": "主にしたがうことは", "old": "こども53", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "TULLAR", "amenMidi": "", "verses": 3}, {"num": "508", "title": "すくいぬしイェスこそは", "old": "二編134", "pd": false, "cr": "Words, Music: AILM", "midi": "", "status": "copyrighted", "tune": "PUNJABI / SARENNAM", "amenMidi": ""}, {"num": "509", "title": "ひかりのこになるため", "old": "", "pd": false, "cr": "Words, Music: Celebration", "midi": "", "status": "copyrighted", "tune": "HOUSTON", "amenMidi": ""}, {"num": "510", "title": "主よ、おわりまで", "old": "旧338", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "ANGEL'S STORY", "amenMidi": "", "verses": 4}, {"num": "511", "title": "ひかりとやみとが", "old": "旧276", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "TON-Y-BOTEL", "amenMidi": "", "verses": 5}, {"num": "512", "title": "主よ、ささげます", "old": "旧339", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "MESSIAH", "amenMidi": "", "verses": 4}, {"num": "513", "title": "主はいのちを", "old": "旧332", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "KENOSIS / SACRIFICE", "amenMidi": "", "verses": 3}, {"num": "514", "title": "うつくしいてんとちのつくりぬし", "old": "旧449", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "BULLINGER", "amenMidi": "", "verses": 6}, {"num": "515", "title": "きみのたまものと", "old": "二編188", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "BARNARD", "amenMidi": "", "verses": 3}, {"num": "516", "title": "主のまねくこえが", "old": "", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "REPTON", "amenMidi": "", "verses": 5}, {"num": "517", "title": "かみのたみよ", "old": "旧235", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "FESTAL SONG", "amenMidi": "", "verses": 5}, {"num": "518", "title": "主にありてぞ", "old": "旧361", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "TRENTHAM", "amenMidi": "", "verses": 4}, {"num": "519", "title": "イザヤをまねくかみのこえは", "old": "旧275 旧392", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "MEIRIONYDD", "amenMidi": "", "verses": 4}, {"num": "520", "title": "しんじつにきよくいきたい", "old": "旧452 二編24", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "PEEK", "amenMidi": "", "verses": 3}, {"num": "521", "title": "とらえたまえ、われらを", "old": "旧344", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "HALL", "amenMidi": "", "verses": 4}, {"num": "522", "title": "キリストにはかえられません", "old": "二編195", "pd": false, "cr": "Words, Music: 1922 Rodeheaver Co. (WORD INC.)", "midi": "", "status": "copyrighted", "tune": "I'D RATHER HAVE JESUS", "amenMidi": ""}, {"num": "523", "title": "かみをおそれつつ", "old": "二編3", "pd": false, "cr": "Music: Abingdon Press", "midi": "", "status": "copyrighted", "tune": "EUCLID", "amenMidi": ""}, {"num": "524", "title": "われらみなにより", "old": "", "pd": false, "cr": "Music: Belwin-Mills Publishing Corp.", "midi": "", "status": "copyrighted", "tune": "UNION SEMINARY", "amenMidi": ""}, {"num": "525", "title": "主なるイェスは", "old": "二編93", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "JESU, MEINE FREUDE", "amenMidi": "", "verses": 4}, {"num": "526", "title": "くるしみなやみの", "old": "", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "WENN WIR IN HÖCHSTEN NÖTEN SEIN", "amenMidi": "", "verses": 4}, {"num": "527", "title": "みかみのみわざは", "old": "旧80", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "WAS GOTT TUT", "amenMidi": "", "verses": 4}, {"num": "528", "title": "あなたのみちを", "old": "旧290 二編106", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "BEFIEHL DU", "amenMidi": "", "verses": 5}, {"num": "529", "title": "主よ、わがみを", "old": "旧171 旧333", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "LEOMINSTER", "amenMidi": "", "verses": 5}, {"num": "530", "title": "主よ、こころみ", "old": "旧316", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "PENITENCE", "amenMidi": "", "verses": 4}, {"num": "531", "title": "主イェスこそわがのぞみ", "old": "旧358 旧425", "pd": false, "cr": "Setting: Abingdon Press", "midi": "", "status": "melody_pd", "tune": "SLANE", "amenMidi": "", "verses": 3}, {"num": "532", "title": "やすかれ、わがこころよ", "old": "旧298", "pd": false, "cr": "Music: Presbyterian Board", "midi": "", "status": "copyrighted", "tune": "FINLANDIA", "amenMidi": ""}, {"num": "533", "title": "どんなときでも", "old": "こども126", "pd": false, "cr": "Music: 1983, 高浪晋一(JASRAC)", "midi": "", "status": "copyrighted", "tune": "AI", "amenMidi": ""}, {"num": "534", "title": "キリストのししゃたちよ", "old": "二編29", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "NATIONAL HYMN", "amenMidi": "", "verses": 4}, {"num": "535", "title": "せいぎの主イエスに", "old": "旧376", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "ALL SAINTS NEW", "amenMidi": "", "verses": 5}, {"num": "536", "title": "みめぐみをうけたいまは", "old": "旧448", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "TRUE-HEARTED", "amenMidi": "", "verses": 3}, {"num": "537", "title": "ねむりからさめよ", "old": "旧370", "pd": false, "cr": "Music: The Pilgrim Press", "midi": "", "status": "copyrighted", "tune": "SHEPHERDS' PIPES", "amenMidi": ""}, {"num": "538", "title": "ちからのかぎりに", "old": "旧381", "pd": false, "cr": "Music: Community of the Resurrection", "midi": "", "status": "copyrighted", "tune": "PETER AD VINCULAR", "amenMidi": ""}, {"num": "539", "title": "みよ、やみのちから", "old": "旧375 二編14", "pd": false, "cr": "Music: Abingdon Press", "midi": "", "status": "copyrighted", "tune": "WALDA", "amenMidi": ""}, {"num": "540", "title": "主イェスにより", "old": "旧307 旧403", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "DENNIS", "amenMidi": "", "verses": 5}, {"num": "541", "title": "またあうそのひまで", "old": "旧405 二編23", "pd": false, "cr": "Music: Oxford University Press", "midi": "", "status": "copyrighted", "tune": "RANDOLPH", "amenMidi": ""}, {"num": "542", "title": "主がうけいれてくださるから", "old": "", "pd": false, "cr": "Music: 1975 Hope Publishing Co.", "midi": "", "status": "copyrighted", "tune": "BARONITA", "amenMidi": ""}, {"num": "543", "title": "キリストのまえに", "old": "旧537", "pd": false, "cr": "Music: 高浪晋一(JASRAC)", "midi": "", "status": "copyrighted", "tune": "MAJIWARI", "amenMidi": ""}, {"num": "544", "title": "イェスさまがきょうかいを", "old": "二編78 こども141", "pd": false, "cr": "Music: 小山章三(JASRAC)", "midi": "", "status": "copyrighted", "tune": "CHRISTIAN HOME", "amenMidi": ""}, {"num": "545", "title": "まことのかみ", "old": "", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "O GOTT, DU FROMMER GOTT", "amenMidi": "", "verses": 6}, {"num": "546", "title": "せかいじゅうのちちやははを", "old": "", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "RHOSYMEDRE", "amenMidi": "", "verses": 3}, {"num": "547", "title": "うまれるまえから", "old": "こども81", "pd": false, "cr": "Music: 日本基督教団出版局", "midi": "", "status": "copyrighted", "tune": "BIRTHDAY", "amenMidi": ""}, {"num": "548", "title": "わたしたちをつくられたかみよ", "old": "", "pd": false, "cr": "Words, Music: 1992, 日本基督教団出版局", "midi": "", "status": "copyrighted", "tune": "LINSTEAD", "amenMidi": ""}, {"num": "549", "title": "わたしたちをつくられたかみよ", "old": "", "pd": false, "cr": "Words, Music: ©1992, 日本基督教団出版局", "midi": "", "status": "copyrighted", "tune": "KETSUI", "amenMidi": ""}, {"num": "550", "title": "だいちよ、ほしぼしよ", "old": "", "pd": false, "cr": "Words, Music: 1968 Augsburg Publishing House", "midi": "", "status": "copyrighted", "tune": "EARTH AND ALL STARS", "amenMidi": ""}, {"num": "551", "title": "あさのひかりやみをはらい", "old": "", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "DIE GÜLDENE SONNE", "amenMidi": "", "verses": 5}, {"num": "552", "title": "わかいひのみちを", "old": "旧450", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "LAMBETH", "amenMidi": "", "verses": 6}, {"num": "553", "title": "キリストがわけられた", "old": "二編166", "pd": false, "cr": "Setting: Robert N. Roth", "midi": "", "status": "melody_pd", "tune": "LAND OF REST", "amenMidi": "", "verses": 1}, {"num": "554", "title": "かみのみむねが", "old": "", "pd": false, "cr": "Words, Music: 1997, 日本基督教団出版局", "midi": "", "status": "copyrighted", "tune": "KAMI NO MIMUNE", "amenMidi": ""}, {"num": "555", "title": "まっさおなそらとうみに", "old": "", "pd": false, "cr": "Words, Music: 1997, 日本基督教団出版局", "midi": "", "status": "copyrighted", "tune": "BURNING HEART", "amenMidi": ""}, {"num": "556", "title": "かみのたまものを", "old": "旧440", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "FAREWELL", "amenMidi": "", "verses": 3}, {"num": "557", "title": "みかみのかぜうけ", "old": "旧302", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "MOUNT VERNON", "amenMidi": "", "verses": 3}, {"num": "558", "title": "主よ、ききたまえ", "old": "二編151", "pd": false, "cr": "Music: Oxford University Press", "midi": "", "status": "copyrighted", "tune": "KING'S LYNN", "amenMidi": ""}, {"num": "559", "title": "みよ、よはすべて", "old": "", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "BEREDEN VÄG FÖR HERRAN", "amenMidi": "", "verses": 4}, {"num": "560", "title": "主イエスにおいては", "old": "旧57 旧419", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "ST. PETER", "amenMidi": "", "verses": 5}, {"num": "561", "title": "へいわをもとめて", "old": "旧287 旧420", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "ST. AGNES", "amenMidi": "", "verses": 6}, {"num": "562", "title": "しょみんぞく、しょこく、せかいの主よ", "old": "", "pd": false, "cr": "Music: Oxford University Press / Setting: Oxford University Press (1927)", "midi": "", "status": "copyrighted", "tune": "LLANGLOFFAN", "amenMidi": ""}, {"num": "563", "title": "ここにわたしはいます", "old": "", "pd": false, "cr": "Music: 1995 Hope Publishing Co.", "midi": "", "status": "copyrighted", "tune": "STANISLAUS", "amenMidi": ""}, {"num": "564", "title": "イェスはゆだねられる", "old": "", "pd": false, "cr": "Music: 1978 Hope Publishing Co.", "midi": "", "status": "copyrighted", "tune": "ABBOT'S LEIGH", "amenMidi": ""}, {"num": "565", "title": "はたらくひとびと", "old": "旧374", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "SONG 34", "amenMidi": "", "verses": 5}, {"num": "566", "title": "むくいをのぞまで", "old": "旧536", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "OFFERINGS", "amenMidi": "", "verses": 2}, {"num": "567", "title": "ナルドのこうゆ", "old": "旧391", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "LOVE'S OFFERING", "amenMidi": "", "verses": 4}, {"num": "568", "title": "あさひはのぼり", "old": "", "pd": false, "cr": "Music: Dorothy H. Sheets", "midi": "", "status": "copyrighted", "tune": "BINGHAM", "amenMidi": ""}, {"num": "569", "title": "いまやこのよに", "old": "旧41", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "O WELT, ICH MUSS DICH LASSEN", "amenMidi": "", "verses": 3}, {"num": "570", "title": "主はわがいのち", "old": "", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "CHRISTUS, DER IST MEIN LEBEN", "amenMidi": "", "verses": 5}, {"num": "571", "title": "いつわりのよに", "old": "旧129 旧334", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "VALET WILL ICH DIR GEBEN II", "amenMidi": "", "verses": 5}, {"num": "572", "title": "主をあがめよ", "old": "", "pd": false, "cr": "", "midi": "", "status": "melody_pd", "tune": "GOPSAL", "amenMidi": "", "verses": 4}, {"num": "573", "title": "ひかりかかげよ主のみたみよ", "old": "旧172 旧393", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "GREENLAND", "amenMidi": "", "verses": 4}, {"num": "574", "title": "ゆきよりまっしろい", "old": "旧481", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "DEN STORE HVIDE FLOK / GREAT WHITE HOST", "amenMidi": "", "verses": 2}, {"num": "575", "title": "きゅうこんのなかには", "old": "", "pd": false, "cr": "Music: 1986 Hope Publishing Co.", "midi": "", "status": "copyrighted", "tune": "PROMISE", "amenMidi": ""}, {"num": "576", "title": "てんのかがやきのやどるみやこよ", "old": "", "pd": false, "cr": "Music: Schola Antiqua Inc.", "midi": "", "status": "copyrighted", "tune": "URBS BEATA JERUSALEM", "amenMidi": ""}, {"num": "577", "title": "きけよ、主のたみ", "old": "旧169", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "BEYROUT", "amenMidi": "", "verses": 5}, {"num": "578", "title": "へいわをもとめよう", "old": "", "pd": true, "cr": "", "midi": "", "status": "pd", "tune": "YORK", "amenMidi": "", "verses": 4}, {"num": "579", "title": "主をあおぎみれば", "old": "旧355", "pd": false, "cr": "Music: 土屋初枝", "midi": "", "status": "copyrighted", "tune": "ŌMIYA", "amenMidi": ""}, {"num": "580", "title": "あたらしいてんとちをみたとき", "old": "", "pd": false, "cr": "Music: ©1993, Sally A. Morris", "midi": "", "status": "copyrighted", "tune": "WINSTON-SALEM", "amenMidi": ""}];
+
+  // html-midi-player が内部で使う Magenta core（CDN バンドルがグローバル変数 core として公開）
+  const mm = window.core;
+
+  // iPhone・iPad：マナーモード（消音）にしていても伴奏の音が出るようにする（iOS 17 以降の Safari）。
+  // 初期設定の "ambient" だと、消音にしたときに Web Audio の音も消えてしまう。
+  // 対応していないブラウザでは何もしない。
+  function setPlaybackAudioSession() {
+    try {
+      if (navigator.audioSession && navigator.audioSession.type !== 'playback') {
+        navigator.audioSession.type = 'playback';
+      }
+    } catch (e) {}
+  }
+  setPlaybackAudioSession();
+
+  const listEl = document.getElementById('hymnList');
+  const searchInput = document.getElementById('searchInput');
+  const clearSearchBtn = document.getElementById('clearSearchBtn');
+  const resultCount = document.getElementById('resultCount');
+  const midiReadyCount = document.getElementById('midiReadyCount');
+  const chipHasMidi = document.getElementById('chipHasMidi');
+  const playerSheet = document.getElementById('playerSheet');
+  const nowPlaying = document.getElementById('nowPlaying');
+  const nextUp = document.getElementById('nextUp');
+  const sheetNote = document.getElementById('sheetNote');
+  const player = document.getElementById('midiPlayer');          // 節（最終節以外）用
+  const introPlayer = document.getElementById('midiPlayerIntro');   // 前奏用
+  const finalPlayer = document.getElementById('midiPlayerFinal');   // 最終節用
+  const amenPlayer = document.getElementById('midiPlayerAmen');     // アーメン用
+  const allPlayers = [player, introPlayer, finalPlayer, amenPlayer];
+
+  const playBtn = document.getElementById('playBtn');
+  const playRow = document.getElementById('playRow');
+  const unavailBox = document.getElementById('unavailBox');
+  const unavailMsg = document.getElementById('unavailMsg');
+  const unavailHolder = document.getElementById('unavailHolder');
+  const sheetHolder = document.getElementById('sheetHolder');
+  const playButtons = [playBtn];
+  const numInput = document.getElementById('numInput');
+  const numGoBtn = document.getElementById('numGoBtn');
+  const repMinus = document.getElementById('repMinus');
+  const repPlus = document.getElementById('repPlus');
+  const repValue = document.getElementById('repValue');
+  const repLoop = document.getElementById('repLoop');
+  const repHint = document.getElementById('repHint');
+  const amenRow = document.getElementById('amenRow');
+  const progressBox = document.getElementById('progressBox');
+  const progressLabel = document.getElementById('progressLabel');
+  const progressSub = document.getElementById('progressSub');
+  const progressFill = document.getElementById('progressFill');
+  const stopBtn = document.getElementById('stopBtn');
+
+  const setlistBox = document.getElementById('setlistBox');
+  const setlistItems = document.getElementById('setlistItems');
+
+  let currentFilter = 'all';
+  let selectedHymn = null;  // シートに表示中の曲（演奏ボタンで開始する曲）
+  let playingHymn = null;   // 演奏シーケンス中（または直前に演奏した）曲
+  let repeatTarget = 4;      // 歌う節数（0 = 連続）
+  let repeatFor = null;      // repeatTarget をどの曲に合わせて設定したか（B-3）
+  let lastFiniteRepeat = 4;  // 「連続」を解除したときに戻す節数
+  let introOn = true;        // 前奏あり／なし（B-1）
+  let amenOn = true;         // アーメンあり／なし（アーメン音源がある曲だけ有効）
+  let voice = 'organ';       // 音色（B-11）
+  let playCount = 0;
+  let phase = 'idle'; // 'idle' | 'prelude' | 'verses' | 'amen'
+  let useAmen = false;
+  let breathTimer = null;
+  let noteTimer = null;
+  let pinnedNums = JSON.parse(localStorage.getItem('hymn21_pins') || '[]');
+
+  // 競合対策（A-6）：処理ごとの「世代番号」。古い世代の非同期処理は結果を捨てる
+  let playToken = 0;    // 演奏シーケンス（開始・停止のたびに増える）
+  let selectToken = 0;  // 曲選択（MIDI 自動検出の待ち合わせ用）
+  // 音源の読み込み状態はプレーヤーごとに管理する（loaderOf 参照）
+
+  function isActive() {
+    return phase !== 'idle';
+  }
+
+  function hymnLabel(h) {
+    return `${h.num}番 ${h.title}`;
+  }
+
+  function isPlayable(h) {
+    return Boolean(h && h.status !== 'copyrighted' && h.midi);
+  }
+
+  function formatPaddedNum(numStr) {
+    const parts = numStr.split('-');
+    const main = parts[0].padStart(3, '0');
+    return parts.length > 1 ? `${main}-${parts[1]}` : main;
+  }
+
+  function getCandidateMidiPath(numStr) {
+    return `midi/${formatPaddedNum(numStr)}.mid`;
+  }
+
+  function getCandidateAmenPath(numStr) {
+    return `midi/${formatPaddedNum(numStr)}_a.mid`;
+  }
+
+  function getBadgeHtml(h) {
+    if (h.status === 'copyrighted') {
+      return '<span class="badge badge-cr">著作権あり</span>';
+    }
+    return h.status === 'pd'
+      ? '<span class="badge badge-pd">PD</span>'
+      : '<span class="badge badge-mpd">旋律PD</span>';
+  }
+
+  // C-6：番号の下に出す状態の記号（演奏できる／準備中／著作権あり／演奏中）
+  function stateMarkHtml(h, isPlayingItem) {
+    if (isPlayingItem) return '<span class="state-mark state-play">♪ 演奏中</span>';
+    if (h.status === 'copyrighted') return '<span class="state-mark state-cr">🔒 著作権</span>';
+    if (h.midi) return '<span class="state-mark state-ok">▶ 演奏可</span>';
+    return '<span class="state-mark state-wait">… 準備中</span>';
+  }
+
+  function updateMidiCounts() {
+    const count = hymns.filter(h => Boolean(h.midi)).length;
+    chipHasMidi.textContent = `♪ 音源あり (${count})`;
+    midiReadyCount.textContent = `♪ MIDI連携済: ${count}曲`;
+  }
+
+  // フィルターの件数をデータから計算して表示する（手書きの件数がずれないように）
+  function updateFilterCounts() {
+    const counters = {
+      all: () => hymns.length,
+      playable: () => hymns.filter(h => h.status !== 'copyrighted').length,
+      pd: () => hymns.filter(h => h.status === 'pd').length,
+      melody_pd: () => hymns.filter(h => h.status === 'melody_pd').length,
+      copyrighted: () => hymns.filter(h => h.status === 'copyrighted').length,
+    };
+    document.querySelectorAll('.filter-chip').forEach(chip => {
+      const fn = counters[chip.dataset.filter];
+      if (fn) chip.textContent = `${chip.dataset.label} (${fn()})`;
+    });
+  }
+
+  function renderSetlist() {
+    setlistItems.innerHTML = '';
+    if (pinnedNums.length === 0) {
+      setlistBox.classList.remove('has-items');
+      return;
+    }
+    setlistBox.classList.add('has-items');
+    pinnedNums.forEach(num => {
+      const h = hymns.find(item => item.num === num);
+      if (!h) return;
+      const pill = document.createElement('button');
+      pill.className = 'setlist-pill';
+      pill.textContent = hymnLabel(h);
+      pill.onclick = () => selectHymn(h);
+      setlistItems.appendChild(pill);
+    });
+  }
+
+  function togglePin(e, num) {
+    e.stopPropagation();
+    if (pinnedNums.includes(num)) {
+      pinnedNums = pinnedNums.filter(n => n !== num);
+    } else {
+      pinnedNums.push(num);
+    }
+    localStorage.setItem('hymn21_pins', JSON.stringify(pinnedNums));
+    renderSetlist();
+    renderList();
+  }
+
+  // 検索用の正規化（B-13）：全角英数→半角、カタカナ→ひらがな、小書き文字→大きい文字、
+  // 長音・中黒・句読点・かっこ・空白は無視、英字は小文字に
+  const SMALL_KANA = { 'ぁ': 'あ', 'ぃ': 'い', 'ぅ': 'う', 'ぇ': 'え', 'ぉ': 'お', 'っ': 'つ', 'ゃ': 'や', 'ゅ': 'ゆ', 'ょ': 'よ', 'ゎ': 'わ', 'ゕ': 'か', 'ゖ': 'け' };
+  function normalizeText(str) {
+    return String(str || '')
+      .normalize('NFKC')
+      .toLowerCase()
+      .replace(/[\u30a1-\u30f6]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0x60))
+      .replace(/[ぁぃぅぇぉっゃゅょゎゕゖ]/g, ch => SMALL_KANA[ch])
+      .replace(/[\s、。，．,.・･「」『』（）()\[\]［］\/／!！?？'’"”ー〜~-]/g, '');
+  }
+  // 番号欄の値（全角数字も半角に）
+  function normalizeNumber(str) {
+    return String(str || '').normalize('NFKC').replace(/[^0-9-]/g, '');
+  }
+  hymns.forEach(h => {
+    h._search = normalizeText([h.num, formatPaddedNum(h.num), h.title, h.tune, h.old].join(' '));
+  });
+
+  function renderList() {
+    const q = normalizeText(searchInput.value);
+    const numQ = normalizeNumber(numInput.value);
+    const filtered = hymns.filter(h => {
+      if (currentFilter === 'has_midi' && !h.midi) return false;
+      if (currentFilter === 'pd' && h.status !== 'pd') return false;
+      if (currentFilter === 'melody_pd' && h.status !== 'melody_pd') return false;
+      if (currentFilter === 'playable' && h.status === 'copyrighted') return false;
+      if (currentFilter === 'copyrighted' && h.status !== 'copyrighted') return false;
+      if (numQ) {
+        // 番号欄：枝番なしなら「番号の先頭が一致」、枝番つきなら完全一致
+        if (numQ.includes('-') ? h.num !== numQ : !h.num.split('-')[0].startsWith(numQ.replace(/^0+(?=\d)/, ''))) return false;
+      }
+      if (!q) return true;
+      return h._search.includes(q);
+    });
+
+    resultCount.textContent = `表示中: ${filtered.length}曲`;
+    listEl.innerHTML = '';
+
+    const frag = document.createDocumentFragment();
+    filtered.forEach(h => {
+      const li = document.createElement('li');
+      const isPlayingItem = isActive() && playingHymn && playingHymn.num === h.num;
+      const isSelected = !isPlayingItem && selectedHymn && selectedHymn.num === h.num;
+      let stateClass = 'no-midi';
+      if (h.status === 'copyrighted') {
+        stateClass = 'copyrighted';
+      } else if (h.midi) {
+        stateClass = 'has-midi';
+      }
+
+      li.className = `hymn-item ${stateClass}${isPlayingItem ? ' playing' : ''}${isSelected ? ' selected' : ''}`;
+
+      const isPinned = pinnedNums.includes(h.num);
+      // 2行目：バッジ・Tune名・旧番号（長い場合は「…」で省略）
+      const metaText = [h.tune, h.old].filter(Boolean).join('　');
+
+      li.innerHTML = `
+        <div class="hymn-state">
+          <div class="hymn-num">${h.num}</div>
+          ${stateMarkHtml(h, isPlayingItem)}
+        </div>
+        <div class="hymn-main">
+          <div class="hymn-title">${h.title}</div>
+          <div class="hymn-meta">
+            ${getBadgeHtml(h)}
+            <span class="meta-text">${metaText}</span>
+          </div>
+        </div>
+        <button class="pin-btn ${isPinned ? 'pinned' : ''}" title="本日の式次第に追加">★</button>
+      `;
+      li.title = h.title;
+
+      li.querySelector('.pin-btn').onclick = (e) => togglePin(e, h.num);
+      li.onclick = () => selectHymn(h);
+      frag.appendChild(li);
+    });
+    listEl.appendChild(frag);
+  }
+
+  function clearTimers() {
+    if (breathTimer) {
+      clearTimeout(breathTimer);
+      breathTimer = null;
+    }
+  }
+
+  function setStatus(text) {
+    nowPlaying.textContent = text;
+  }
+
+  function idleLabel(h) {
+    return hymnLabel(h);
+  }
+
+  // シート内の短い案内（数秒で消える）
+  function flashNote(text) {
+    sheetNote.textContent = text;
+    sheetNote.hidden = false;
+    if (noteTimer) clearTimeout(noteTimer);
+    noteTimer = setTimeout(() => {
+      sheetNote.hidden = true;
+      noteTimer = null;
+    }, 3500);
+  }
+
+  // 演奏ボタンは「選択中の曲が演奏可能か」、停止ボタンは「演奏中か」で切り替える
+  function refreshButtons() {
+    const playable = isPlayable(selectedHymn);
+    playButtons.forEach(b => { b.disabled = !playable; });
+    updateAmenRow();
+    stopBtn.disabled = !isActive();
+    // C-3：演奏中は「■ 停止」を大きく、演奏ボタンは小さな「最初から」にする
+    const playing = isActive();
+    playRow.classList.toggle('is-playing', playing);
+    const sameHymn = playing && selectedHymn && playingHymn && selectedHymn.num === playingHymn.num;
+    playBtn.textContent = !playing ? '▶ 演奏開始' : (sameHymn ? '↺ 最初から' : '▶ この曲を開始');
+    updateCompact();
+  }
+
+  // C-4：演奏していないときに演奏できない曲を選んだら、案内だけの簡単な表示にする
+  function updateCompact() {
+    const h = selectedHymn;
+    const compact = Boolean(h && !isActive() && !isPlayable(h));
+    if (compact) {
+      if (h.status === 'copyrighted') {
+        unavailMsg.textContent = '🔒 この曲は著作権で保護されているため、音源はありません。';
+        unavailHolder.textContent = h.cr ? `権利者：${h.cr}` : '';
+      } else if (!h._midiChecked) {
+        unavailMsg.textContent = '音源を確認しています…';
+        unavailHolder.textContent = '';
+      } else {
+        unavailMsg.textContent = '… この曲の音源は準備中です。';
+        unavailHolder.textContent = '';
+      }
+    }
+    // 演奏できる曲でも、権利者の記載がある場合（歌詞の権利者、出版局以外の和声づけなど）はパネルに表示
+    const holder = h && !compact && h.cr ? `権利者：${h.cr}` : '';
+    sheetHolder.textContent = holder;
+    sheetHolder.hidden = !holder;
+    const changed = playerSheet.classList.contains('compact') !== compact;
+    playerSheet.classList.toggle('compact', compact);
+    unavailBox.hidden = !compact;
+    if (changed) fitBodyPadding();
+  }
+
+  // 演奏中（または演奏直後）に別の曲を選んだときの案内（A-5）
+  function updateNextUp() {
+    if (!selectedHymn || !playingHymn || selectedHymn.num === playingHymn.num) {
+      nextUp.hidden = true;
+      return;
+    }
+    let note;
+    if (selectedHymn.status === 'copyrighted') {
+      note = '（著作権保護曲のため音源対象外）';
+    } else if (!selectedHymn.midi) {
+      note = '（MIDI未登録）';
+    } else if (isActive()) {
+      note = '— 演奏ボタンを押すと、今の演奏を止めてこの曲に切り替えます';
+    } else {
+      note = '— 演奏ボタンで開始できます';
+    }
+    nextUp.textContent = `選択中: ${hymnLabel(selectedHymn)} ${note}`;
+    nextUp.hidden = false;
+  }
+
+  function refreshUi() {
+    refreshButtons();
+    updateNextUp();
+    renderList();
+  }
+
+  // 演奏シーケンスを止める（世代番号を進め、待機中の処理をすべて無効にする）
+  function stopPlayback() {
+    playToken++;
+    clearTimers();
+    phase = 'idle';
+    allPlayers.forEach(el => {
+      try { el.stop(); } catch (e) {}
+    });
+  }
+
+  function onSequenceEnd(message) {
+    phase = 'idle';
+    setStatus(message);
+    applyDefaultsFor(selectedHymn);
+    refreshUi();
+    preloadSelected();
+    syncWakeLock();
+  }
+
+  // パネルの高さに合わせて、一覧の下の余白を確保する
+  function fitBodyPadding() {
+    if (playerSheet.classList.contains('hidden')) {
+      document.body.style.paddingBottom = '';
+    } else {
+      document.body.style.paddingBottom = `${playerSheet.offsetHeight + 16}px`;
+    }
+  }
+  window.addEventListener('resize', fitBodyPadding);
+
+  function showPlayerSheet() {
+    playerSheet.classList.remove('hidden');
+    document.body.classList.remove('panel-hidden');
+    fitBodyPadding();
+  }
+
+  function hidePlayerSheet() {
+    selectToken++;
+    stopPlayback();
+    playingHymn = null;
+    selectedHymn = null;
+    playerSheet.classList.add('hidden');
+    document.body.classList.add('panel-hidden');
+    nextUp.hidden = true;
+    refreshButtons();
+    renderList();
+    fitBodyPadding();
+    syncWakeLock();
+  }
+
+  document.getElementById('closeSheetBtn').onclick = hidePlayerSheet;
+
+  // ---- テンポ（A-2）：MIDI を NoteSequence として読み込み、時間軸を伸縮して再生する ----
+  let selectedTempoRate = 1.0;
+
+  const AMEN_TEMPO_RATE = 0.5; // アーメンの再生速度（倍率）
+
+  function getEffectiveTempoRate() {
+    if (phase === 'amen') {
+      return AMEN_TEMPO_RATE;
+    }
+    return selectedTempoRate;
+  }
+
+  const baseSeqCache = new Map();
+
+  function getBaseSequence(url) {
+    if (!mm || !mm.urlToNoteSequence || !mm.sequences) {
+      return Promise.reject(new Error('再生ライブラリ（Magenta core）を読み込めませんでした'));
+    }
+    if (!baseSeqCache.has(url)) {
+      const p = mm.urlToNoteSequence(url).catch(err => {
+        baseSeqCache.delete(url);
+        throw err;
+      });
+      baseSeqCache.set(url, p);
+    }
+    return baseSeqCache.get(url);
+  }
+
+  // rate > 1 で速く、rate < 1 で遅く。元データは変更せず複製を返す
+  function scaleSequence(base, rate) {
+    const seq = mm.sequences.clone(base);
+    if (rate === 1) return seq;
+    const f = 1 / rate;
+    seq.notes.forEach(n => {
+      n.startTime = (n.startTime || 0) * f;
+      n.endTime = (n.endTime || 0) * f;
+    });
+    ['controlChanges', 'pitchBends', 'timeSignatures', 'keySignatures'].forEach(key => {
+      (seq[key] || []).forEach(ev => { ev.time = (ev.time || 0) * f; });
+    });
+    (seq.tempos || []).forEach(t => {
+      t.time = (t.time || 0) * f;
+      t.qpm = (t.qpm || 120) * rate;
+    });
+    seq.totalTime = (seq.totalTime || 0) * f;
+    return seq;
+  }
+
+  // ---- 前奏の終わり方（本演奏へのつなぎ） ----
+  // 1. 最後の音を、元の長さより「約0.75拍」長く保つ（0.5〜0.8秒の範囲に収める）
+  // 2. 音を離してから「1拍分」無音にして（0.6〜0.8秒の範囲に収める）、1節目を歌い出す
+  const INTRO_HOLD_BEATS = 0.75;
+  const INTRO_HOLD_SEC = [0.5, 0.8];
+  const INTRO_BREATH_BEATS = 1;
+  const INTRO_BREATH_SEC = [0.6, 0.8];
+
+  function clamp(v, lo, hi) {
+    return Math.min(hi, Math.max(lo, v));
+  }
+
+  // 指定時刻での1拍の長さ（秒）。MIDI のテンポと拍子から求める
+  function beatSecondsAt(seq, t) {
+    let qpm = 120;
+    let num = 4;
+    let den = 4;
+    (seq.tempos || []).slice().sort((a, b) => (a.time || 0) - (b.time || 0)).forEach(ev => {
+      if ((ev.time || 0) <= t + 1e-6 && ev.qpm) qpm = ev.qpm;
+    });
+    (seq.timeSignatures || []).slice().sort((a, b) => (a.time || 0) - (b.time || 0)).forEach(ev => {
+      if ((ev.time || 0) <= t + 1e-6 && ev.numerator && ev.denominator) {
+        num = ev.numerator;
+        den = ev.denominator;
+      }
+    });
+    let beat = (60 / qpm) * (4 / den);          // 2/2 なら2分音符、3/4 なら4分音符が1拍
+    if (den === 8 && num > 3 && num % 3 === 0) beat *= 3; // 6/8・9/8・12/8 は付点4分音符が1拍
+    return clamp(beat, 0.3, 2.0);
+  }
+
+  // 曲の最後の和音を調べる（最後の打鍵の時点で鳴っている音、または曲の終わりまで鳴る音）
+  function finalChordInfo(seq) {
+    const notes = seq.notes || [];
+    if (!notes.length) return null;
+    const lastEnd = Math.max(...notes.map(n => n.endTime || 0));
+    const lastOnset = Math.max(...notes.map(n => n.startTime || 0));
+    const chord = notes.filter(n => {
+      const start = n.startTime || 0;
+      const end = n.endTime || 0;
+      return (start <= lastOnset + 1e-3 && end > lastOnset + 1e-3) || end >= lastEnd - 0.05;
+    });
+    return { lastEnd, lastOnset, chord, beat: beatSecondsAt(seq, lastOnset) };
+  }
+
+  // 前奏用の版：最後の和音を伸ばし、曲の終わりをその音の終わりにそろえる
+  function applyIntroEnding(seq) {
+    const info = finalChordInfo(seq);
+    if (!info) return { holdSec: 0, breathSec: INTRO_BREATH_SEC[0] };
+    const holdSec = clamp(info.beat * INTRO_HOLD_BEATS, INTRO_HOLD_SEC[0], INTRO_HOLD_SEC[1]);
+    const breathSec = clamp(info.beat * INTRO_BREATH_BEATS, INTRO_BREATH_SEC[0], INTRO_BREATH_SEC[1]);
+    const newEnd = info.lastEnd + holdSec;
+    info.chord.forEach(n => { n.endTime = newEnd; });
+    // MIDI 末尾の余白を除き、「音を離した瞬間」に再生が終わるようにする
+    seq.totalTime = newEnd;
+    return { holdSec, breathSec };
+  }
+
+  // ---- 節と節のつなぎ目／最終節の終わり方 ----
+  // 節のつなぎ目：最後の和音を1拍早く離し、ちょうど1拍の無音のあとに次の節を始める
+  const VERSE_RELEASE_EARLY_BEATS = 1; // 何拍早く離すか
+  const VERSE_BREATH_BEATS = 1;        // 次の節までの無音（拍）
+  const VERSE_MIN_NOTE_BEATS = 0.25;   // 最後の音が短い場合でも、最低この長さは鳴らす
+  // 最終節：最後の和音を0.5拍伸ばす。アーメンをつける場合は、そのあと0.8秒のブレス
+  const FINAL_HOLD_BEATS = 0.5;
+  const AMEN_BREATH_SEC = 0.8;
+
+  // 次の節が続く節の版（無音の1拍を版の中に含めるので、終わったらすぐ次の節を始めればよい）
+  function applyVerseJoin(seq) {
+    const info = finalChordInfo(seq);
+    if (!info) return null;
+    const beat = info.beat; // テンポ倍率を反映済みの MIDI から求めるので「現在のテンポ」の1拍
+    const target = info.lastEnd - beat * VERSE_RELEASE_EARLY_BEATS;
+    let releaseAt = 0;
+    info.chord.forEach(n => {
+      const start = n.startTime || 0;
+      n.endTime = Math.max(start + beat * VERSE_MIN_NOTE_BEATS, Math.min(n.endTime || 0, target));
+      releaseAt = Math.max(releaseAt, n.endTime);
+    });
+    seq.totalTime = releaseAt + beat * VERSE_BREATH_BEATS;
+    return { beat, releaseAt };
+  }
+
+  // 最終節の版：最後の和音を0.5拍伸ばし、音を離した瞬間に再生が終わるようにする
+  function applyFinalEnding(seq) {
+    const info = finalChordInfo(seq);
+    if (!info) return null;
+    const newEnd = info.lastEnd + info.beat * FINAL_HOLD_BEATS;
+    info.chord.forEach(n => { n.endTime = newEnd; });
+    seq.totalTime = newEnd;
+    return { beat: info.beat };
+  }
+
+  const ENDING_VARIANTS = {
+    intro: applyIntroEnding,
+    mid: applyVerseJoin,
+    final: applyFinalEnding,
+  };
+
+  // ---- 音色（B-11）：すべての音（打楽器を除く）の音色番号を差し替える ----
+  // GM 音色番号（0 始まり）：19 = チャーチオルガン、0 = アコースティックピアノ
+  const VOICE_PROGRAMS = { organ: 19, piano: 0 };
+  let voiceFallbackNotified = false;
+
+  function applyVoice(seq) {
+    const prog = VOICE_PROGRAMS[voice];
+    if (prog === undefined) return null;
+    (seq.notes || []).forEach(n => {
+      if (!n.isDrum) n.program = prog;
+    });
+    return prog;
+  }
+
+  // 音色データにその音色がない場合（音が出なくなる）に備えた確認
+  function checkVoiceAvailable(el, prog) {
+    try {
+      const sf = el.player && el.player.soundFont;
+      if (prog === null || !sf || !sf.instruments || sf.instruments.has(prog)) return;
+      if (!voiceFallbackNotified) {
+        voiceFallbackNotified = true;
+        flashNote('選んだ音色が見つからないため、元のMIDIの音色に戻しました');
+      }
+      delete VOICE_PROGRAMS[voice];
+    } catch (e) {}
+  }
+
+  const loaders = new Map();
+  function loaderOf(el) {
+    if (!loaders.has(el)) loaders.set(el, { seq: 0, key: null, timing: null });
+    return loaders.get(el);
+  }
+
+  function waitForPlayerLoad(el, timeoutMs = 30000) {
+    return new Promise(resolve => {
+      const onLoad = () => {
+        clearTimeout(timer);
+        resolve(true);
+      };
+      const timer = setTimeout(() => {
+        el.removeEventListener('load', onLoad);
+        resolve(false);
+      }, timeoutMs);
+      el.addEventListener('load', onLoad, { once: true });
+    });
+  }
+
+  // 指定プレーヤーに、URL・倍率・版の音源を読み込む。
+  // 版：'main' そのまま／'intro' 前奏／'mid' 次の節が続く節／'final' 最終節
+  // 後から同じプレーヤーで別の読み込みが始まった場合は false
+  async function ensureLoaded(el, url, rate, variant = 'main') {
+    const st = loaderOf(el);
+    const key = `${url}@${rate}#${variant}#${voice}`;
+    if (st.key === key && el.noteSequence) return true;
+    const my = ++st.seq;
+    const base = await getBaseSequence(url);
+    if (my !== st.seq) return false;
+    const seq = scaleSequence(base, rate);
+    const prog = applyVoice(seq);
+    const timing = ENDING_VARIANTS[variant] ? ENDING_VARIANTS[variant](seq) : null;
+    st.key = null;
+    const loaded = waitForPlayerLoad(el);
+    el.noteSequence = seq; // 毎回新しい複製を渡すので、必ず load イベントが発生する
+    const ok = await loaded;
+    if (my !== st.seq) return false;
+    if (!ok) throw new Error('音源の準備がタイムアウトしました');
+    st.key = key;
+    st.timing = timing;
+    checkVoiceAvailable(el, prog);
+    return true;
+  }
+
+  // 待機中に、演奏で使う版をすべて先読みしておく（演奏中は差し替えると止まるので行わない）
+  function preloadSelected() {
+    if (isActive() || !isPlayable(selectedHymn)) return;
+    const h = selectedHymn;
+    const ignore = () => {};
+    ensureLoaded(player, h.midi, selectedTempoRate, 'mid').catch(ignore);
+    ensureLoaded(finalPlayer, h.midi, selectedTempoRate, 'final').catch(ignore);
+    ensureLoaded(introPlayer, h.midi, selectedTempoRate, 'intro').catch(ignore);
+    if (h.amenMidi) ensureLoaded(amenPlayer, h.amenMidi, AMEN_TEMPO_RATE, 'main').catch(ignore);
+  }
+
+  function onLoadError(e, srcPath) {
+    console.error(e);
+    onSequenceEnd(`音源を読み込めませんでした（${srcPath}）: ${playingHymn ? hymnLabel(playingHymn) : ''}`);
+  }
+
+  // ---- 演奏の進み具合（B-5） ----
+  let section = null; // { start: ms, dur: ms }
+  let progressRaf = null;
+
+  function beginSection(el) {
+    const ns = el.noteSequence;
+    section = { start: performance.now(), dur: Math.max(1, ((ns && ns.totalTime) || 1) * 1000) };
+  }
+
+  function progressText() {
+    const total = repeatTarget === 0 ? '∞' : repeatTarget;
+    if (phase === 'prelude') return { label: '前奏', sub: `このあと ${total === '∞' ? '連続' : total + '節'}` };
+    if (phase === 'verses') {
+      const fin = isFinalVerse(playCount);
+      return { label: `${playCount} / ${total} 節`, sub: fin ? (useAmen ? '最終節（このあとアーメン）' : '最終節') : '' };
+    }
+    if (phase === 'amen') return { label: 'アーメン', sub: '' };
+    return { label: '—', sub: '' };
+  }
+
+  function updateProgress() {
+    progressRaf = null;
+    if (!isActive()) {
+      progressBox.hidden = true;
+      fitBodyPadding();
+      return;
+    }
+    if (progressBox.hidden) {
+      progressBox.hidden = false;
+      fitBodyPadding();
+    }
+    const t = progressText();
+    progressLabel.textContent = section ? t.label : '準備中…';
+    progressSub.textContent = section ? t.sub : '';
+    const ratio = section ? Math.min(1, (performance.now() - section.start) / section.dur) : 0;
+    progressFill.style.width = `${(ratio * 100).toFixed(1)}%`;
+    progressRaf = requestAnimationFrame(updateProgress);
+  }
+
+  function kickProgress() {
+    if (progressRaf === null) progressRaf = requestAnimationFrame(updateProgress);
+  }
+
+  // 指定プレーヤーで、指定の版を最初から鳴らす（準備済みならすぐ始まる）
+  async function playOn(el, url, variant, rate) {
+    const token = playToken;
+    try {
+      const ok = await ensureLoaded(el, url, rate, variant);
+      if (!ok || token !== playToken) return;
+      el.currentTime = 0;
+      el.start();
+      beginSection(el);
+    } catch (e) {
+      if (token !== playToken) return;
+      onLoadError(e, url);
+    }
+  }
+
+  // k 節目が最終節かどうか（「連続」のときは最終節なし）
+  function isFinalVerse(k) {
+    return repeatTarget !== 0 && k >= repeatTarget;
+  }
+
+  function verseLabel(k) {
+    return `♪ 演奏中 (${k}/${repeatTarget === 0 ? '∞' : repeatTarget}${isFinalVerse(k) ? '・最終節' : ''}): ${hymnLabel(playingHymn)}`;
+  }
+
+  function playVerse(k) {
+    phase = 'verses';
+    playCount = k;
+    setStatus(verseLabel(k));
+    if (isFinalVerse(k)) {
+      playOn(finalPlayer, playingHymn.midi, 'final', selectedTempoRate);
+    } else {
+      playOn(player, playingHymn.midi, 'mid', selectedTempoRate);
+    }
+  }
+
+  let amenReady = Promise.resolve(false); // アーメン音源の準備（演奏開始時に裏で進める）
+
+  // 演奏で使う版をそろえてから始める
+  async function startPerformance(h, withIntro) {
+    const token = playToken;
+    const rate = selectedTempoRate;
+    amenReady = (useAmen && h.amenMidi)
+      ? ensureLoaded(amenPlayer, h.amenMidi, AMEN_TEMPO_RATE, 'main').catch(() => false)
+      : Promise.resolve(false);
+    try {
+      const jobs = [];
+      if (withIntro) jobs.push(ensureLoaded(introPlayer, h.midi, rate, 'intro'));
+      if (repeatTarget !== 1) jobs.push(ensureLoaded(player, h.midi, rate, 'mid'));
+      if (repeatTarget !== 0) jobs.push(ensureLoaded(finalPlayer, h.midi, rate, 'final'));
+      const oks = await Promise.all(jobs);
+      if (token !== playToken || oks.some(ok => !ok)) return;
+    } catch (e) {
+      if (token !== playToken) return;
+      onLoadError(e, h.midi);
+      return;
+    }
+    if (withIntro) {
+      phase = 'prelude';
+      setStatus(`♪ 前奏演奏中（全体1回 → ${repeatTarget === 0 ? '連続' : repeatTarget + '回'}${useAmen ? '＋アーメン' : ''}）: ${hymnLabel(h)}`);
+      introPlayer.currentTime = 0;
+      introPlayer.start();
+      beginSection(introPlayer);
+    } else {
+      playVerse(1);
+    }
+  }
+
+  // 最終節のあと：アーメンなしなら終了。アーメンありなら0.8秒のブレスのあとアーメン
+  function finishOrAmen() {
+    const h = playingHymn;
+    const token = playToken;
+    if (!useAmen) {
+      onSequenceEnd(`演奏終了: ${hymnLabel(h)}`);
+      return;
+    }
+    if (!h.amenMidi) {
+      onSequenceEnd(`演奏終了（アーメン音源未配置のため省略）: ${hymnLabel(h)}`);
+      return;
+    }
+    phase = 'amen';
+    setStatus(`（ブレス… アーメン）: ${hymnLabel(h)}`);
+    breathTimer = setTimeout(async () => {
+      breathTimer = null;
+      if (token !== playToken) return;
+      const ok = await amenReady;
+      if (token !== playToken) return;
+      if (!ok) {
+        onSequenceEnd(`演奏終了（${h.amenMidi} を読み込めませんでした）: ${hymnLabel(h)}`);
+        return;
+      }
+      setStatus(`♪ アーメン演奏中: ${hymnLabel(h)}`);
+      playOn(amenPlayer, h.amenMidi, 'main', AMEN_TEMPO_RATE);
+    }, Math.round(AMEN_BREATH_SEC * 1000));
+  }
+
+  // ---- 曲の選択（A-5：演奏中は演奏を止めず、選択だけを切り替える） ----
+  async function selectHymn(h) {
+    const token = ++selectToken;
+    selectedHymn = h;
+    if (!isActive()) applyDefaultsFor(h);
+    if (!isActive()) {
+      // 待機中に別の曲を選んだら、直前の演奏曲の記録は不要
+      if (playingHymn && playingHymn.num !== h.num) playingHymn = null;
+      setStatus(hymnLabel(h));
+    }
+    showPlayerSheet();
+    // MIDI の確認が終わるまで演奏ボタンは押せないようにする
+    playButtons.forEach(b => { b.disabled = true; });
+    stopBtn.disabled = !isActive();
+    updateCompact();
+    updateNextUp();
+    renderList();
+
+    if (h.status !== 'copyrighted' && !h._midiChecked) {
+      // 本編MIDIの自動検出
+      if (!h.midi) {
+        const candidate = getCandidateMidiPath(h.num);
+        try {
+          const res = await fetch(candidate, { method: 'HEAD' });
+          if (res.ok) {
+            h.midi = candidate;
+            updateMidiCounts();
+          }
+        } catch (e) {}
+        if (token !== selectToken) return;
+      }
+
+      // アーメンMIDI（XXX_a.mid）の有無確認
+      if (h.midi && !h.amenMidi) {
+        const candidateAmen = getCandidateAmenPath(h.num);
+        try {
+          const resA = await fetch(candidateAmen, { method: 'HEAD' });
+          if (resA.ok) {
+            h.amenMidi = candidateAmen;
+          }
+        } catch (e) {}
+        if (token !== selectToken) return;
+      }
+      h._midiChecked = true;
+    }
+
+    if (!isActive()) {
+      setStatus(idleLabel(h));
+      applyDefaultsFor(h);
+    }
+    refreshUi();
+    preloadSelected();
+  }
+
+  function startSequence(withIntro, withAmen) {
+    const h = selectedHymn;
+    if (!isPlayable(h)) return;
+    setPlaybackAudioSession();
+    stopPlayback(); // 演奏中なら止める（ボタンを押した＝明示的な切り替え）
+    applyDefaultsFor(h); // 演奏中に別の曲を選んでいた場合は、ここでその曲の節数にする
+    playingHymn = h;
+    useAmen = withAmen;
+
+    phase = withIntro ? 'prelude' : 'verses';
+    playCount = withIntro ? 0 : 1;
+    section = null;
+    setStatus(`準備中…: ${hymnLabel(h)}`);
+    refreshUi();
+    kickProgress();
+    syncWakeLock();
+    startPerformance(h, withIntro);
+  }
+
+  // 演奏開始ボタン：前奏・アーメンの設定にしたがって始める（B-1）
+  playBtn.onclick = () => {
+    const h = selectedHymn;
+    startSequence(introOn, Boolean(amenOn && h && h.amenMidi));
+  };
+
+  stopBtn.onclick = () => {
+    stopPlayback();
+    if (playingHymn) {
+      setStatus(`停止中: ${hymnLabel(playingHymn)}`);
+    }
+    applyDefaultsFor(selectedHymn);
+    refreshUi();
+    preloadSelected();
+    syncWakeLock();
+  };
+
+  // A-7：最後まで鳴り終えたとき（detail.finished === true）だけ次へ進む。
+  // stop() や音源の差し替えによる停止は finished:false なので無視される。
+  function onPlayerFinished(source, e) {
+    if (!e.detail || !e.detail.finished) return;
+    if (!playingHymn || !isActive()) return;
+    const token = playToken;
+    const h = playingHymn;
+
+    if (phase === 'prelude') {
+      if (source !== introPlayer) return;
+      // 前奏の最後の音を離した瞬間。ここから1拍分の無音（ブレス）を置いて1節目へ
+      const timing = loaderOf(introPlayer).timing;
+      const breathSec = timing ? timing.breathSec : INTRO_BREATH_SEC[0];
+      playCount = 1;
+      setStatus(`（ブレス… 1節目歌い出し）: ${hymnLabel(h)}`);
+      breathTimer = setTimeout(() => {
+        breathTimer = null;
+        if (token !== playToken) return;
+        playVerse(1);
+      }, Math.round(breathSec * 1000));
+      return;
+    }
+
+    if (phase === 'verses') {
+      if (source !== player && source !== finalPlayer) return;
+      if (!isFinalVerse(playCount)) {
+        // 「次の節が続く節」の版は、最後の和音を1拍早く離し、1拍の無音まで含んでいるので、すぐ次の節へ
+        playVerse(playCount + 1);
+      } else {
+        finishOrAmen();
+      }
+      return;
+    }
+
+    if (phase === 'amen' && source === amenPlayer) {
+      onSequenceEnd(`演奏終了（アーメン完了）: ${hymnLabel(h)}`);
+    }
+  }
+
+  allPlayers.forEach(el => el.addEventListener('stop', (e) => onPlayerFinished(el, e)));
+
+  searchInput.addEventListener('input', renderList);
+  clearSearchBtn.onclick = () => {
+    searchInput.value = '';
+    numInput.value = '';
+    renderList();
+  };
+
+  document.querySelectorAll('.filter-chip').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('.filter-chip').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentFilter = btn.dataset.filter;
+      renderList();
+    };
+  });
+
+  document.getElementById('clearSetlistBtn').onclick = () => {
+    pinnedNums = [];
+    localStorage.setItem('hymn21_pins', '[]');
+    renderSetlist();
+    renderList();
+  };
+
+  // 凡例モーダル制御
+  const legendBackdrop = document.getElementById('legendBackdrop');
+  document.getElementById('openLegendBtn').onclick = () => legendBackdrop.classList.add('open');
+  document.getElementById('closeLegendBtn').onclick = () => legendBackdrop.classList.remove('open');
+  legendBackdrop.onclick = (e) => {
+    if (e.target === legendBackdrop) legendBackdrop.classList.remove('open');
+  };
+
+  // ---- 節数（B-3・B-4） ----
+  const REPEAT_MIN = 1;
+  const REPEAT_MAX = 12;
+
+  function updateRepeatUi() {
+    const loop = repeatTarget === 0;
+    repValue.textContent = loop ? '連続' : `${repeatTarget}節`;
+    repLoop.classList.toggle('active', loop);
+    repLoop.setAttribute('aria-pressed', loop ? 'true' : 'false');
+    repMinus.disabled = !loop && repeatTarget <= REPEAT_MIN;
+    repPlus.disabled = !loop && repeatTarget >= REPEAT_MAX;
+    const h = selectedHymn;
+    if (h && h.verses) {
+      repHint.textContent = `この曲は全${h.verses}節${loop ? '（「連続」は停止を押すまで繰り返します）' : ''}`;
+    } else {
+      repHint.textContent = loop ? '停止を押すまで繰り返します' : '';
+    }
+  }
+
+  // 曲を選んだときの既定値：節数はその曲の節数、アーメンは音源があれば「あり」
+  function applyDefaultsFor(h) {
+    if (!h || repeatFor === h.num) {
+      updateRepeatUi();
+      return;
+    }
+    repeatFor = h.num;
+    repeatTarget = h.verses || 4;
+    lastFiniteRepeat = repeatTarget;
+    amenOn = true;
+    setSegActive('amenSeg', amenOn ? '1' : '0');
+    updateRepeatUi();
+  }
+
+  function setRepeat(n) {
+    repeatTarget = n;
+    if (n > 0) lastFiniteRepeat = n;
+    if (playingHymn && isActive()) repeatFor = playingHymn.num;
+    updateRepeatUi();
+  }
+
+  repMinus.onclick = () => setRepeat(repeatTarget === 0 ? lastFiniteRepeat : Math.max(REPEAT_MIN, repeatTarget - 1));
+  repPlus.onclick = () => setRepeat(repeatTarget === 0 ? lastFiniteRepeat : Math.min(REPEAT_MAX, repeatTarget + 1));
+  repLoop.onclick = () => setRepeat(repeatTarget === 0 ? lastFiniteRepeat : 0);
+
+  // ---- 2〜3択の切り替え ----
+  function setSegActive(id, val) {
+    document.querySelectorAll(`#${id} button`).forEach(b => {
+      const v = b.dataset.val || b.dataset.tempo || b.dataset.voice;
+      b.classList.toggle('active', v === val);
+    });
+  }
+
+  // 前奏あり／なし（B-1）
+  document.querySelectorAll('#introSeg button').forEach(btn => {
+    btn.onclick = () => {
+      introOn = btn.dataset.val === '1';
+      setSegActive('introSeg', btn.dataset.val);
+    };
+  });
+
+  // アーメンあり／なし（B-1）。アーメン音源がない曲では欄ごと隠す（B-2）
+  document.querySelectorAll('#amenSeg button').forEach(btn => {
+    btn.onclick = () => {
+      amenOn = btn.dataset.val === '1';
+      setSegActive('amenSeg', btn.dataset.val);
+    };
+  });
+
+  function updateAmenRow() {
+    const show = Boolean(selectedHymn && isPlayable(selectedHymn) && selectedHymn.amenMidi);
+    if (amenRow.hidden === show) {
+      amenRow.hidden = !show;
+      fitBodyPadding();
+    }
+  }
+
+  // 音色（B-11）：演奏中は次の節から反映
+  document.querySelectorAll('#voiceSeg button').forEach(btn => {
+    btn.onclick = () => {
+      voice = btn.dataset.voice;
+      setSegActive('voiceSeg', voice);
+      if (isActive()) {
+        flashNote('音色は次の節から反映されます');
+      } else {
+        preloadSelected();
+      }
+    };
+  });
+
+  // テンポ切替：演奏中は次の節（次の再生単位）から反映。アーメン再生中は 0.5 倍速を維持
+  document.querySelectorAll('#tempoGroup button[data-tempo]').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('#tempoGroup button[data-tempo]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      selectedTempoRate = Number(btn.dataset.tempo) || 1.0;
+      if (isActive()) {
+        flashNote('テンポは次の節から反映されます');
+      } else {
+        preloadSelected();
+      }
+    };
+  });
+
+  // ---- 画面維持（B-20）：演奏中は自動でON。ボタンで「常に」に切り替えられる ----
+  let wakeLock = null;
+  let wakeAlways = false;
+  let wakeBusy = false;
+  const wakeLockBtn = document.getElementById('wakeLockBtn');
+  const wakeSupported = 'wakeLock' in navigator;
+
+  function updateWakeBtn() {
+    if (!wakeSupported) {
+      wakeLockBtn.textContent = '画面維持: 非対応';
+      wakeLockBtn.disabled = true;
+      return;
+    }
+    wakeLockBtn.textContent = wakeAlways ? '画面維持: 常に' : '画面維持: 演奏中';
+    wakeLockBtn.classList.toggle('active', Boolean(wakeLock));
+  }
+
+  async function syncWakeLock() {
+    if (!wakeSupported || wakeBusy) return;
+    wakeBusy = true;
+    try {
+      const want = (wakeAlways || isActive()) && document.visibilityState === 'visible';
+      if (want && !wakeLock) {
+        const lock = await navigator.wakeLock.request('screen');
+        wakeLock = lock;
+        lock.addEventListener('release', () => {
+          if (wakeLock === lock) wakeLock = null;
+          updateWakeBtn();
+        });
+      } else if (!want && wakeLock) {
+        const lock = wakeLock;
+        wakeLock = null;
+        await lock.release();
+      }
+    } catch (e) {
+      // 省電力モードなどで拒否された場合は何もしない
+    } finally {
+      wakeBusy = false;
+      updateWakeBtn();
+    }
+  }
+
+  // 別のアプリから戻ったときは、画面維持を取り直す（ブラウザは裏に回ると自動で解除する）
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') syncWakeLock();
+  });
+
+  wakeLockBtn.onclick = () => {
+    wakeAlways = !wakeAlways;
+    flashNote(wakeAlways ? '画面を常に点灯したままにします' : '演奏中だけ画面を点灯したままにします');
+    syncWakeLock();
+  };
+
+  // ---- 番号で開く（B-15） ----
+  function openByNumber() {
+    const numQ = normalizeNumber(numInput.value);
+    if (!numQ) return;
+    const plain = numQ.replace(/^0+(?=\d)/, '');
+    const exact = hymns.filter(h => (numQ.includes('-') ? h.num === numQ : h.num.split('-')[0] === plain));
+    if (exact.length === 1) {
+      selectHymn(exact[0]);
+      numInput.blur();
+    } else if (exact.length > 1) {
+      // 枝番のある番号（例：39）は一覧から選んでもらう
+      renderList();
+      numInput.blur();
+    } else {
+      flashNoteGlobal(`${numQ}番は見つかりませんでした`);
+    }
+  }
+  function flashNoteGlobal(text) {
+    resultCount.textContent = text;
+  }
+  numInput.addEventListener('input', renderList);
+  numInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      openByNumber();
+    }
+  });
+  numGoBtn.onclick = openByNumber;
+
+  // ---- PWA 第1段階：MIDI の一覧ファイル ----
+  // midi/index.json（GitHub Actions で自動作成）に載っているファイルだけを「演奏可」にする。
+  // 一覧が読めたときは、曲を選ぶたびにサーバーへ問い合わせる処理（HEAD）を行わない。
+  // 一覧がない・読めないとき（パソコンでファイルを直接開いたときなど）は、従来どおり曲を選んだときに確かめる。
+  async function loadMidiIndex() {
+    try {
+      const res = await fetch('midi/index.json', { cache: 'no-cache' });
+      if (!res.ok) return;
+      const data = await res.json();
+      const files = new Set((data.files || []).map(String));
+      hymns.forEach(h => {
+        const base = formatPaddedNum(h.num);
+        h.midi = files.has(`${base}.mid`) ? `midi/${base}.mid` : '';
+        h.amenMidi = files.has(`${base}_a.mid`) ? `midi/${base}_a.mid` : '';
+        h._midiChecked = true;
+      });
+      updateMidiCounts();
+      renderList();
+      if (selectedHymn && !isActive()) {
+        setStatus(idleLabel(selectedHymn));
+        refreshUi();
+        preloadSelected();
+      }
+    } catch (e) {
+      // 一覧が読めなければ、従来の確認方法のまま
+    }
+  }
+
+  // ---- PWA 第1段階：ホーム画面に追加 ----
+  const installBar = document.getElementById('installBar');
+  const installBtn = document.getElementById('installBtn');
+  const installCloseBtn = document.getElementById('installCloseBtn');
+  const installBackdrop = document.getElementById('installBackdrop');
+  const INSTALL_DISMISS_KEY = 'hymn21_install_dismissed';
+  let deferredInstall = null; // Android・パソコンの Chrome などが出す「インストールできます」の合図
+
+  function isStandalone() {
+    return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  }
+  function isIOS() {
+    const ua = navigator.userAgent || '';
+    return /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  }
+  function installDismissed() {
+    try { return localStorage.getItem(INSTALL_DISMISS_KEY) === '1'; } catch (e) { return false; }
+  }
+  function updateInstallUi() {
+    const legendBtn = document.getElementById('legendInstallBtn');
+    if (legendBtn) legendBtn.hidden = isStandalone();
+    installBar.hidden = isStandalone() || installDismissed();
+  }
+
+  async function startInstall() {
+    if (deferredInstall) {
+      // Android・パソコン：ブラウザのインストール画面をそのまま出す
+      const ev = deferredInstall;
+      deferredInstall = null;
+      ev.prompt();
+      try { await ev.userChoice; } catch (e) {}
+      updateInstallUi();
+      return;
+    }
+    // iPhone・iPad など：サイトからはインストール画面を出せないので、手順を表示する
+    document.getElementById('installHelpIos').hidden = !isIOS();
+    document.getElementById('installHelpOther').hidden = isIOS();
+    legendBackdrop.classList.remove('open');
+    installBackdrop.classList.add('open');
+  }
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstall = e;
+    updateInstallUi();
+  });
+  window.addEventListener('appinstalled', () => {
+    deferredInstall = null;
+    try { localStorage.setItem(INSTALL_DISMISS_KEY, '1'); } catch (e) {}
+    updateInstallUi();
+  });
+  installBtn.onclick = startInstall;
+  document.getElementById('legendInstallBtn').onclick = startInstall;
+  installCloseBtn.onclick = () => {
+    try { localStorage.setItem(INSTALL_DISMISS_KEY, '1'); } catch (e) {}
+    updateInstallUi();
+  };
+  document.getElementById('closeInstallBtn').onclick = () => installBackdrop.classList.remove('open');
+  installBackdrop.onclick = (e) => {
+    if (e.target === installBackdrop) installBackdrop.classList.remove('open');
+  };
+
+  // ---- PWA 第1段階：service worker の登録と更新のお知らせ ----
+  const updateBar = document.getElementById('updateBar');
+  const updateBtn = document.getElementById('updateBtn');
+  function registerServiceWorker() {
+    if (!('serviceWorker' in navigator)) return;
+    // service worker は https（GitHub Pages など）か localhost でだけ動く
+    if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') return;
+    navigator.serviceWorker.register('./sw.js').then(reg => {
+      const showUpdate = (worker) => {
+        updateBar.hidden = false;
+        updateBtn.onclick = () => {
+          if (isActive()) {
+            flashNote('演奏が終わってから「更新する」を押してください');
+            return;
+          }
+          updateBtn.disabled = true;
+          worker.postMessage('skipWaiting');
+        };
+      };
+      if (reg.waiting && navigator.serviceWorker.controller) showUpdate(reg.waiting);
+      reg.addEventListener('updatefound', () => {
+        const worker = reg.installing;
+        if (!worker) return;
+        worker.addEventListener('statechange', () => {
+          if (worker.state === 'installed' && navigator.serviceWorker.controller) showUpdate(worker);
+        });
+      });
+    }).catch(() => {});
+    let reloading = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      // 「更新する」を押したときだけ再読み込みする（初回の登録では再読み込みしない）
+      if (reloading || !updateBtn.disabled) return;
+      reloading = true;
+      location.reload();
+    });
+  }
+
+  updateFilterCounts();
+  updateMidiCounts();
+  updateRepeatUi();
+  updateWakeBtn();
+  updateInstallUi();
+  registerServiceWorker();
+  loadMidiIndex();
+  renderSetlist();
+  renderList();
+</script>
+</body>
+</html>
