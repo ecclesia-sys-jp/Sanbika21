@@ -3,14 +3,20 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>讃美歌21 スマホ奏楽（索引・伴奏）</title>
+<title>ポケット奏楽 ―『讃美歌21』の伴奏に（非公式）</title>
+<meta name="description" content="家庭集会・祈祷会など小さな集まりで、『讃美歌21』の伴奏を流すための非公式ツールです。">
 <!-- PWA（ホーム画面に追加・圏外での利用） -->
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#1a365d">
+<meta name="theme-color" content="#1a365d" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b1220" media="(prefers-color-scheme: dark)">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<meta name="apple-mobile-web-app-title" content="スマホ奏楽">
+<meta name="apple-mobile-web-app-title" content="ポケット奏楽">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
+<!-- 題字・見出しのローマ数字用の明朝体（使う文字だけを切り出して読み込む。読めないときは端末の明朝体） -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@600&display=swap&text=%E2%85%A0%E2%85%A1%E2%85%A2%E2%85%A3%E2%85%A4%E2%85%A5%E2%85%A6%E3%81%84%E3%81%99%E3%81%AB%E3%82%8B%E3%82%B1%E3%83%83%E3%83%88%E3%83%9B%E3%83%9D%E3%83%A0%E3%83%BB%E3%83%BC%E4%BD%BF%E4%BE%8B%E5%87%A1%E5%8A%A0%E5%A5%8F%E6%96%B9%E6%A5%BD%E7%94%BB%E8%BF%BD%E9%9D%A2">
 <!-- sw.js の LIB_FILES と同じ URL にすること -->
 <script src="https://cdn.jsdelivr.net/combine/npm/tone@14.7.58,npm/@magenta/music@1.23.1/es6/core.js,npm/focus-visible@5,npm/html-midi-player@1.5.0" crossorigin="anonymous"></script>
 <style>
@@ -39,8 +45,9 @@
     /* 余白 4・8・12・16・24 / 角の丸み 8・14 / 文字 22・17・13・12 */
     --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px;
     --r-s: 8px; --r-l: 14px;
-    --fs-num: 22px; --fs-title: 17px; --fs-sub: 13px; --fs-note: 12px;
+    --fs-num: 22px; --fs-title: 17px; --fs-sub: 13px; --fs-note: 13px;
     --header-h: 112px;
+    --serif: "Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "Noto Serif CJK JP", serif;
     --side-w: 420px;
   }
   /* F-14：暗い部屋用の表示（端末の設定に合わせる） */
@@ -107,7 +114,7 @@
     gap: var(--s2);
     margin: 0;
     min-width: 0;
-    font-family: "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "Noto Serif JP", "Noto Serif CJK JP", serif;
+    font-family: var(--serif);
     font-size: 19px;
     font-weight: 600;
     letter-spacing: 0.06em;
@@ -121,10 +128,21 @@
     box-shadow: 0 0 0 1px rgba(255,255,255,0.25);
   }
   .header-title .title-text { overflow: hidden; text-overflow: ellipsis; }
+  /* 副題（幅に余裕があるときだけ表示） */
+  .header-sub {
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic UI", sans-serif;
+    font-size: var(--fs-sub);
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    color: rgba(255,255,255,0.72);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  @media (max-width: 459px) { .header-sub { display: none; } }
   .unofficial-tag {
     flex-shrink: 0;
     font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 600;
     letter-spacing: 0;
     padding: 0 5px;
@@ -170,7 +188,7 @@
     background: transparent;
     color: var(--text);
     font-size: 17px;          /* 16px 以上で iPhone の自動拡大を防ぐ */
-    font-weight: 600;
+    font-weight: 500;
     padding: 0 var(--s2) 0 0;
     outline: none;
   }
@@ -185,7 +203,7 @@
     background: var(--surface-2);
     color: var(--muted);
     font-size: 14px;
-    font-weight: 700;
+    font-weight: 600;
     cursor: pointer;
   }
   .kbd-toggle { padding: 0 10px; }
@@ -214,7 +232,7 @@
     background: var(--accent);
     color: #ffffff;
     font-size: 14px;
-    font-weight: 700;
+    font-weight: 600;
     cursor: pointer;
   }
 
@@ -285,7 +303,7 @@
     align-items: center;
     margin-bottom: var(--s1);
     font-size: 14px;
-    font-weight: 700;
+    font-weight: 600;
     color: var(--accent-strong);
   }
   .text-btn {
@@ -294,7 +312,7 @@
     padding: var(--s2);
     margin: calc(var(--s2) * -1);
     font-size: var(--fs-sub);
-    font-weight: 700;
+    font-weight: 600;
     color: var(--primary);
     cursor: pointer;
   }
@@ -314,7 +332,7 @@
     background: var(--accent-tint);
     color: var(--accent-strong);
     font-size: var(--fs-note);
-    font-weight: 800;
+    font-weight: 700;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -372,7 +390,7 @@
     -webkit-backdrop-filter: blur(6px);
             backdrop-filter: blur(6px);
     font-size: var(--fs-sub);
-    font-weight: 700;
+    font-weight: 600;
     color: var(--muted);
   }
   .section-head .sec-part { color: var(--primary); }
@@ -408,7 +426,7 @@
     flex-shrink: 0;
     text-align: center;
     font-size: var(--fs-num);
-    font-weight: 800;
+    font-weight: 700;
     font-variant-numeric: tabular-nums;
     line-height: 1.1;
     color: var(--primary);
@@ -418,7 +436,7 @@
   .hymn-main { flex: 1; min-width: 0; }
   .hymn-title {
     font-size: var(--fs-title);
-    font-weight: 700;
+    font-weight: 600;
     line-height: 1.35;
     color: var(--text);
     /* 長い初行は2行まで表示し、それ以上は「…」 */
@@ -431,6 +449,8 @@
   .hymn-meta {
     margin-top: 2px;
     font-size: var(--fs-sub);
+    font-weight: 400;
+    letter-spacing: 0.02em;
     color: var(--faint);
     white-space: nowrap;
     overflow: hidden;
@@ -457,7 +477,7 @@
     justify-content: center;
     align-items: center;
     font-size: var(--fs-note);
-    font-weight: 700;
+    font-weight: 600;
     color: var(--faint);
     white-space: nowrap;
   }
@@ -533,7 +553,7 @@
   }
   .legend-header h2 {
     margin: 0;
-    font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif;
+    font-family: var(--serif);
     font-size: 18px;
     color: var(--primary);
   }
@@ -544,10 +564,10 @@
     border-radius: var(--r-s);
     background: var(--surface-2);
     font-size: var(--fs-sub);
-    font-weight: 700;
+    font-weight: 600;
     cursor: pointer;
   }
-  .legend-body { font-size: 14px; color: var(--muted); }
+  .legend-body { font-size: 15px; line-height: 1.7; color: var(--muted); }
   .legend-body p { margin: 6px 0; }
   .legend-body h3 {
     margin: var(--s4) 0 6px;
@@ -570,7 +590,7 @@
     border-radius: var(--r-s);
     background: var(--primary);
     color: var(--on-primary);
-    font-weight: 700;
+    font-weight: 600;
     cursor: pointer;
   }
   .install-steps { margin: 6px 0; padding-left: 1.4em; }
@@ -603,7 +623,7 @@
     padding: 1px 7px;
     border-radius: 5px;
     font-size: var(--fs-note);
-    font-weight: 700;
+    font-weight: 600;
   }
   .badge-pd { background: var(--primary-tint); color: var(--primary); }
   .badge-mpd { background: var(--accent-tint); color: var(--accent-strong); }
@@ -656,7 +676,7 @@
     align-items: baseline;
     gap: var(--s2);
     font-size: 20px;
-    font-weight: 800;
+    font-weight: 700;
     line-height: 1.3;
     color: var(--text);
   }
@@ -672,7 +692,7 @@
     white-space: nowrap;
     overflow: hidden;
   }
-  .sheet-meta .meta-text { overflow: hidden; text-overflow: ellipsis; }
+  .sheet-meta .meta-text { overflow: hidden; text-overflow: ellipsis; letter-spacing: 0.02em; }
   .sheet-close {
     flex-shrink: 0;
     width: 36px;
@@ -682,7 +702,7 @@
     background: var(--surface-2);
     color: var(--muted);
     font-size: 15px;
-    font-weight: 700;
+    font-weight: 600;
     cursor: pointer;
   }
   .sheet-holder {
@@ -730,12 +750,12 @@
   }
   .progress-label {
     font-size: 34px;
-    font-weight: 800;
+    font-weight: 700;
     line-height: 1.15;
     color: var(--text);
     font-variant-numeric: tabular-nums;
   }
-  .progress-sub { min-height: 1.2em; font-size: var(--fs-sub); font-weight: 700; color: var(--accent-strong); }
+  .progress-sub { min-height: 1.2em; font-size: var(--fs-sub); font-weight: 600; color: var(--accent-strong); }
   .progress-bar {
     height: 8px;
     margin-top: var(--s2);
@@ -778,7 +798,7 @@
     width: 4.6em;
     flex-shrink: 0;
     font-size: var(--fs-sub);
-    font-weight: 700;
+    font-weight: 600;
     color: var(--muted);
   }
   .setting-hint {
@@ -800,7 +820,7 @@
     background: var(--surface-2);
     color: var(--primary);
     font-size: 22px;
-    font-weight: 800;
+    font-weight: 700;
     cursor: pointer;
   }
   .step-btn:disabled { opacity: 0.35; cursor: not-allowed; }
@@ -808,7 +828,7 @@
     min-width: 4.2em;
     text-align: center;
     font-size: 18px;
-    font-weight: 800;
+    font-weight: 700;
   }
   .seg {
     display: flex;
@@ -825,7 +845,7 @@
     border-left: 1px solid var(--border);
     background: var(--surface);
     font-size: 14px;
-    font-weight: 700;
+    font-weight: 600;
     cursor: pointer;
   }
   .seg button:first-child { border-left: none; }
@@ -838,7 +858,7 @@
     border-radius: var(--r-s);
     background: var(--surface);
     font-size: var(--fs-sub);
-    font-weight: 700;
+    font-weight: 600;
     cursor: pointer;
   }
   .toggle-chip.active { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
@@ -854,7 +874,7 @@
     border-radius: var(--r-l);
     border: 1px solid transparent;
     font-size: 18px;
-    font-weight: 800;
+    font-weight: 700;
     cursor: pointer;
   }
   .p-btn-play { background: var(--primary); color: var(--on-primary); }
@@ -918,6 +938,49 @@
     }
     .setlist-box, .site-footer, .pwa-bar { width: calc(100% - 2 * var(--s3)); }
   }
+
+  /* ===== トーンマナーの仕上げ（G-1・G-8・G-9） ===== */
+  /* 線のアイコン */
+  .ic { width: 1.15em; height: 1.15em; flex-shrink: 0; vertical-align: -0.2em; }
+  .with-ic { display: inline-flex; align-items: center; gap: 6px; }
+  .icon-btn .ic { width: 20px; height: 20px; vertical-align: middle; }
+  .search-clear .ic { width: 16px; height: 16px; vertical-align: middle; }
+  .sheet-close .ic { width: 18px; height: 18px; vertical-align: middle; }
+  .setlist-remove .ic { width: 18px; height: 18px; vertical-align: middle; }
+  .setlist-header .ic { width: 18px; height: 18px; color: var(--accent); }
+  .filter-chip { display: inline-flex; align-items: center; gap: 5px; }
+  .filter-chip .chip-count { margin-left: 1px; }
+  .filter-chip .roman { margin-right: 0; }
+  .filter-chip .ic { width: 16px; height: 16px; }
+  .pin-btn .ic { width: 24px; height: 24px; vertical-align: middle; }
+  .pin-btn.pinned .ic { color: var(--accent); }
+  .play-mark .ic { width: 15px; height: 15px; margin-left: 1px; }
+  .play-mark.now .ic { width: 17px; height: 17px; margin-left: 0; }
+  .play-mark { padding-left: 0; }
+  .p-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  .p-btn .ic { width: 20px; height: 20px; }
+  .settings-toggle { display: inline-flex; align-items: center; gap: 2px; }
+  .settings-toggle .ic { width: 18px; height: 18px; }
+  .legend-mark .ic { width: 11px; height: 11px; }
+  .legend-star .ic, .legend-inline-ic .ic { width: 18px; height: 18px; vertical-align: -0.25em; }
+  .legend-star { color: var(--faint); }
+  .legend-star.on { color: var(--accent); }
+  .share-mark { border: none; padding: 0; }
+  .share-mark .ic { width: 18px; height: 18px; vertical-align: -0.25em; color: var(--primary); }
+
+  /* かなの字間を詰める（見出し・ボタン・区分の名前だけ。初行と説明文は詰めない） */
+  .header-title, .legend-header h2, .legend-body h3, .filter-chip, .section-head,
+  .p-btn, .seg button, .setting-label, .setlist-header, .help-btn, .toggle-chip, .text-btn {
+    font-feature-settings: "palt";
+  }
+
+  /* ローマ数字（Ⅰ〜Ⅶ）は明朝体で、本の目次と同じ雰囲気に */
+  .roman {
+    font-family: var(--serif);
+    font-weight: 600;
+    margin-right: 0.3em;
+    font-feature-settings: normal;
+  }
 </style>
 </head>
 <body class="panel-hidden">
@@ -926,11 +989,12 @@
   <div class="header-top">
     <h1 class="header-title">
       <img class="header-icon" src="icons/icon-192.png" alt="" width="28" height="28">
-      <span class="title-text">讃美歌21 スマホ奏楽</span>
+      <span class="title-text">ポケット奏楽</span>
+      <span class="header-sub">『讃美歌21』の伴奏に</span>
       <span class="unofficial-tag" title="日本基督教団出版局とは関係のない非公式サイトです">非公式</span>
     </h1>
     <div class="header-actions">
-      <button class="icon-btn" id="installBtn" hidden aria-label="ホーム画面に追加" title="ホーム画面に追加">📲</button>
+      <button class="icon-btn" id="installBtn" hidden aria-label="ホーム画面に追加" title="ホーム画面に追加"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 7.5v7M9 11.5l3 3 3-3"/></svg></button>
       <button class="help-btn" id="openLegendBtn">使い方</button>
     </div>
   </div>
@@ -938,7 +1002,7 @@
   <div class="search-wrap">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
     <input type="text" id="searchInput" class="search-box" inputmode="numeric" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="番号・初行・曲名" aria-label="番号・初行・曲名（Tune名）・旧讃美歌番号で探す">
-    <button class="search-clear" id="clearSearchBtn" type="button" aria-label="入力を消す" hidden>✕</button>
+    <button class="search-clear" id="clearSearchBtn" type="button" aria-label="入力を消す" hidden><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>
     <button class="kbd-toggle" id="kbdToggle" type="button" aria-label="文字で探す（キーボードを切り替える）" title="キーボードを切り替える">あ</button>
   </div>
 </header>
@@ -953,7 +1017,7 @@
 <nav class="filters" aria-label="絞り込み">
   <div class="filter-row">
     <button class="filter-chip active" data-filter="all" data-label="全曲">全曲</button>
-    <button class="filter-chip" data-filter="has_midi" id="chipHasMidi" data-label="♪ 演奏できる曲">♪ 演奏できる曲</button>
+    <button class="filter-chip" data-filter="has_midi" id="chipHasMidi" data-label="演奏できる曲" data-icon="note">演奏できる曲</button>
   </div>
   <!-- 目次の大項目（Ⅰ〜Ⅶ）。番号の範囲は PARTS で定義 -->
   <div class="filter-row filter-row-parts" id="partsRow">
@@ -969,7 +1033,7 @@
 
 <section class="setlist-box" id="setlistBox" aria-label="本日の式次第">
   <div class="setlist-header">
-    <span>★ 本日の式次第</span>
+    <span class="with-ic"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.8l2.5 5.1 5.6.8-4 3.9.9 5.6-5-2.6-5 2.6.9-5.6-4-3.9 5.6-.8z" fill="currentColor"/></svg>本日の式次第</span>
     <button class="text-btn" id="clearSetlistBtn">全解除</button>
   </div>
   <ol class="setlist-items" id="setlistItems"></ol>
@@ -981,7 +1045,7 @@
 <ul class="hymn-list" id="hymnList"></ul>
 
 <footer class="site-footer">
-  <p><strong>このサイトについて。</strong>このサイトは個人が作成した伴奏支援ツールで、『讃美歌21』の発行元である日本基督教団出版局とは関係がありません。</p>
+  <p><strong>ポケット奏楽について。</strong>このサイトは個人が作成した伴奏支援ツールで、『讃美歌21』の発行元である日本基督教団出版局とは関係がありません。</p>
   <p>楽譜と歌詞は掲載していません。曲名の欄には、索引として初行（歌い出し）だけを表示しています。歌詞は『讃美歌21』本体をご覧ください。</p>
   <p>音源（MIDI）は、著作権の保護期間が終わった原典か自作の和声で独自に作ったもので、『讃美歌21』の和声づけ（Setting）を写したものではありません。</p>
 </footer>
@@ -991,13 +1055,13 @@
   <div class="legend-modal" role="dialog" aria-modal="true" aria-labelledby="installTitle">
     <div class="legend-header">
       <h2 id="installTitle">ホーム画面に追加する</h2>
-      <button class="close-modal" id="closeInstallBtn">閉じる ✕</button>
+      <button class="close-modal" id="closeInstallBtn">閉じる</button>
     </div>
     <div class="legend-body">
       <div id="installHelpIos" hidden>
         <p><strong>iPhone・iPad（Safari）</strong></p>
         <ol class="install-steps">
-          <li>画面の下（iPad は上）にある共有ボタン <span class="share-mark">⬆︎</span>（四角から矢印が出ているマーク）を押します。</li>
+          <li>画面の下（iPad は上）にある共有ボタン <span class="share-mark"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v11.5M8 7l4-4 4 4"/><path d="M6.5 11H6a1.5 1.5 0 0 0-1.5 1.5v7A1.5 1.5 0 0 0 6 21h12a1.5 1.5 0 0 0 1.5-1.5v-7A1.5 1.5 0 0 0 18 11h-.5"/></svg></span>（四角から矢印が出ているマーク）を押します。</li>
           <li>メニューを下へずらし、「ホーム画面に追加」を選びます。</li>
           <li>右上の「追加」を押します。ホーム画面に紺色のオルガンのアイコンができます。</li>
         </ol>
@@ -1021,17 +1085,17 @@
   <div class="legend-modal" role="dialog" aria-modal="true">
     <div class="legend-header">
       <h2>凡例・使い方</h2>
-      <button class="close-modal" id="closeLegendBtn">閉じる ✕</button>
+      <button class="close-modal" id="closeLegendBtn">閉じる</button>
     </div>
     <div class="legend-body">
       <h3>使い方</h3>
       <ol>
         <li><strong>曲を探す</strong>：上の検索欄に番号（例：493）を入れて改行キーを押すと、その曲が開きます。初行・曲名（Tune名）・旧讃美歌の番号で探すときは、欄の右の「あ」を押してキーボードを文字に切り替えてから入力します（「123」で数字に戻ります）。入力の途中から一覧がしぼられます。全角・半角、ひらがな・カタカナの違いは気にしなくてかまいません。</li>
-        <li><strong>設定を確かめる</strong>：曲を選ぶと、下の操作画面に「4節・前奏あり・アーメンあり・標準・オルガン」のように今の設定が1行で出ます。変えるときは「変更 ▾」を押し、節数・前奏・アーメン・テンポ・音色・画面維持を選びます。節数には、その曲の節数が最初から入っています。「連続」は停止を押すまで繰り返します。</li>
-        <li><strong>演奏を始める</strong>：「▶ 演奏開始」を押します。アーメンの設定は、アーメンの音源がある曲にだけ表示されます。演奏中は「■ 停止」が大きな赤いボタンになり、いま何節目かを大きく表示します。</li>
+        <li><strong>設定を確かめる</strong>：曲を選ぶと、下の操作画面に「4節・前奏あり・アーメンあり・標準・オルガン」のように今の設定が1行で出ます。変えるときは「変更」を押し、節数・前奏・アーメン・テンポ・音色・画面維持を選びます。節数には、その曲の節数が最初から入っています。「連続」は停止を押すまで繰り返します。</li>
+        <li><strong>演奏を始める</strong>：「演奏開始」を押します。アーメンの設定は、アーメンの音源がある曲にだけ表示されます。演奏中は「停止」が大きな赤いボタンになり、いま何節目かを大きく表示します。</li>
       </ol>
-      <p class="note">演奏中は、いま何節目か（例：2 / 4 節）と、その節の進み具合を大きく表示します。前奏ありの場合、前奏の最後の音を少し長めに伸ばし、1拍ほどの息継ぎのあとで1節目が始まります。節と節のあいだは、各節の最後の音を1拍早く離し、1拍の息継ぎのあとで次の節が始まります。最後の節の終わりの和音は0.5拍長く伸ばし、アーメンをつける場合は0.8秒の息継ぎのあとでアーメンを弾きます。</p>
-      <p class="note">演奏中に一覧の別の曲を押しても、演奏は止まりません。曲を切り替えるときは、その曲を選んでから「▶ 演奏開始」を押してください。テンポと音色（オルガン／ピアノ）の変更は、次の節から反映されます。演奏中は画面が消えないようにしています。「変更 ▾」の中の「画面維持」を「常に」にすると、演奏していないときも画面を点灯したままにできます。</p>
+      <p class="note">演奏中は、いま何節目か（例：2節目・全4節）と、その節の進み具合を大きく表示します。前奏ありの場合、前奏の最後の音を少し長めに伸ばし、1拍ほどの息継ぎのあとで1節目が始まります。節と節のあいだは、各節の最後の音を1拍早く離し、1拍の息継ぎのあとで次の節が始まります。最後の節の終わりの和音は0.5拍長く伸ばし、アーメンをつける場合は0.8秒の息継ぎのあとでアーメンを弾きます。</p>
+      <p class="note">演奏中に一覧の別の曲を押しても、演奏は止まりません。曲を切り替えるときは、その曲を選んでから「演奏開始」を押してください。テンポと音色（オルガン／ピアノ）の変更は、次の節から反映されます。演奏中は画面が消えないようにしています。「変更」の中の「画面維持」を「常に」にすると、演奏していないときも画面を点灯したままにできます。</p>
       <p class="note">各曲の節数は『讃美歌21』の楽譜から読み取ったものです。違っていたら「－」「＋」で直してください。</p>
 
       <h3>音が出ないとき</h3>
@@ -1046,11 +1110,11 @@
       <h3>表示の意味</h3>
       <p>一覧では、各曲の右端で状態を示しています。</p>
       <ul>
-        <li><span class="legend-mark">▶</span> <strong>演奏できる</strong>：音源ファイルがあり、すぐ演奏できます。</li>
+        <li><span class="legend-mark"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor" stroke="none"/></svg></span> <strong>演奏できる</strong>：音源ファイルがあり、すぐ演奏できます。</li>
         <li><strong>準備中</strong>：音源を作れる曲ですが、ファイルがまだありません。</li>
         <li><strong>著作権</strong>：作曲者などの権利が続いているため、音源はありません。</li>
-        <li><span class="legend-mark now">♪</span> <strong>演奏中</strong>：いま演奏している曲です（金色の帯）。選んでいる曲は紺色の帯で示します。</li>
-        <li><strong>☆</strong>：押すと「本日の式次第」に加わり、金色の★になります。式次第の曲は一覧の上に順番に並びます。</li>
+        <li><span class="legend-mark now"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 17.5V6l10-2v11.5"/><circle cx="6.5" cy="17.5" r="2.5" fill="currentColor"/><circle cx="16.5" cy="15.5" r="2.5" fill="currentColor"/></svg></span> <strong>演奏中</strong>：いま演奏している曲です（金色の帯）。選んでいる曲は紺色の帯で示します。</li>
+        <li><span class="legend-star"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.8l2.5 5.1 5.6.8-4 3.9.9 5.6-5-2.6-5 2.6.9-5.6-4-3.9 5.6-.8z"/></svg></span>：押すと「本日の式次第」に加わり、金色の<span class="legend-star on"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.8l2.5 5.1 5.6.8-4 3.9.9 5.6-5-2.6-5 2.6.9-5.6-4-3.9 5.6-.8z" fill="currentColor"/></svg></span>になります。式次第の曲は一覧の上に順番に並びます。</li>
       </ul>
       <p class="note">一覧には『讃美歌21』の目次の区分（例：Ⅰ 礼拝 ― 招き）を見出しとして入れています。上の「Ⅰ 礼拝」〜「Ⅶ 終末」のボタンで、大きな区分ごとに絞り込めます。</p>
       <p>曲を選ぶと、操作画面に次の区分を表示します。</p>
@@ -1083,11 +1147,11 @@
 
       <h3>ホーム画面に追加・圏外で使うには</h3>
       <p>ホーム画面に追加すると、アプリのようにアイコンから開けます。一度開いたページや再生の仕組みは端末に保存されるので、インターネットにつながらない場所でも開けます。</p>
-      <button class="legend-action" id="legendInstallBtn">📲 ホーム画面に追加する</button>
-      <p class="note">ホーム画面に追加していないときは、画面右上の 📲 ボタンからも追加できます。端末を暗い表示（ダークモード）にしていると、このサイトも暗い色の画面になります。</p>
+      <button class="legend-action with-ic" id="legendInstallBtn"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 7.5v7M9 11.5l3 3 3-3"/></svg>ホーム画面に追加する</button>
+      <p class="note">ホーム画面に追加していないときは、画面右上のスマホの形のボタン（<span class="legend-inline-ic"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 7.5v7M9 11.5l3 3 3-3"/></svg></span>）からも追加できます。端末を暗い表示（ダークモード）にしていると、このサイトも暗い色の画面になります。</p>
       <p class="note"><strong>集会の前の準備</strong>：インターネットにつながった状態で、その日に使う曲を一度ずつ選んでおいてください。曲を選ぶと、その曲の音源と音色が端末に保存され、圏外でも鳴らせるようになります。オルガンとピアノの両方を使う場合は、それぞれの音色を選んだ状態で曲を選んでおきます。</p>
 
-      <h3>このサイトについて</h3>
+      <h3>ポケット奏楽について</h3>
       <p>このサイトは個人が作成した伴奏支援ツールで、『讃美歌21』の発行元である日本基督教団出版局とは関係がありません。出版局のロゴや表紙のデザインは使用していません。翻訳歌詞の多くは出版局に権利があるため、歌詞は掲載していません。</p>
 
       <h3>音源ファイルの名前</h3>
@@ -1110,7 +1174,7 @@
       <div class="sheet-title"><span class="sheet-num" id="sheetNum"></span><span class="sheet-name" id="sheetName">曲を選択してください</span></div>
       <div class="sheet-meta" id="sheetMeta"></div>
     </div>
-    <button class="sheet-close" id="closeSheetBtn" aria-label="閉じる" title="閉じる">✕</button>
+    <button class="sheet-close" id="closeSheetBtn" aria-label="閉じる" title="閉じる"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>
   </div>
   <div class="sheet-holder" id="sheetHolder" hidden></div>
   <div class="now-playing" id="nowPlaying" aria-live="polite" hidden></div>
@@ -1132,7 +1196,7 @@
   <!-- 設定の要約。「変更」を押したときだけ設定の行を開く -->
   <div class="summary-row" id="summaryRow">
     <span class="settings-summary" id="settingsSummary"></span>
-    <button class="text-btn settings-toggle" id="settingsToggle" aria-expanded="false" aria-controls="settingsBox">変更 ▾</button>
+    <button class="text-btn settings-toggle" id="settingsToggle" aria-expanded="false" aria-controls="settingsBox">変更<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 9.5l5.5 5.5 5.5-5.5"/></svg></button>
   </div>
 
   <div class="settings-box" id="settingsBox" hidden>
@@ -1200,8 +1264,8 @@
 
   <!-- 演奏開始・停止（演奏中は「停止」を大きく） -->
   <div class="play-row" id="playRow">
-    <button class="p-btn p-btn-play" id="playBtn" disabled>▶ 演奏開始</button>
-    <button class="p-btn p-btn-stop" id="stopBtn" disabled>■ 停止</button>
+    <button class="p-btn p-btn-play" id="playBtn" disabled><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor" stroke="none"/></svg><span>演奏開始</span></button>
+    <button class="p-btn p-btn-stop" id="stopBtn" disabled><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="1.5" fill="currentColor" stroke="none"/></svg><span>停止</span></button>
   </div>
 </div>
 
@@ -1328,19 +1392,40 @@
 
   // F-1：一覧の右端の印（演奏できる／準備中／著作権／演奏中）
   function stateMarkHtml(h, isPlayingItem) {
-    if (isPlayingItem) return '<span class="play-mark now" aria-label="演奏中">♪</span>';
+    if (isPlayingItem) return `<span class="play-mark now" role="img" aria-label="演奏中">${ICONS.note}</span>`;
     if (h.status === 'copyrighted') return '<span aria-label="音源なし（著作権）">著作権</span>';
-    if (h.midi) return '<span class="play-mark" aria-label="演奏できる">▶</span>';
+    if (h.midi) return `<span class="play-mark" role="img" aria-label="演奏できる">${ICONS.play}</span>`;
     return '<span aria-label="準備中">準備中</span>';
   }
 
-  function chipHtml(label, count) {
-    return `${label}<span class="chip-count">${count}</span>`;
+  // 線のアイコン（G-1：絵文字は端末で見え方が変わるため使わない）
+  const ICONS = {
+    play: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor" stroke="none"/></svg>',
+    stop: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="1.5" fill="currentColor" stroke="none"/></svg>',
+    restart: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 4.5v4h4"/></svg>',
+    note: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 17.5V6l10-2v11.5"/><circle cx="6.5" cy="17.5" r="2.5" fill="currentColor"/><circle cx="16.5" cy="15.5" r="2.5" fill="currentColor"/></svg>',
+    star: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.8l2.5 5.1 5.6.8-4 3.9.9 5.6-5-2.6-5 2.6.9-5.6-4-3.9 5.6-.8z"/></svg>',
+    starFill: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.8l2.5 5.1 5.6.8-4 3.9.9 5.6-5-2.6-5 2.6.9-5.6-4-3.9 5.6-.8z" fill="currentColor"/></svg>',
+    close: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>',
+    down: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 9.5l5.5 5.5 5.5-5.5"/></svg>',
+    up: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 14.5l5.5-5.5 5.5 5.5"/></svg>',
+    install: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 7.5v7M9 11.5l3 3 3-3"/></svg>',
+    share: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v11.5M8 7l4-4 4 4"/><path d="M6.5 11H6a1.5 1.5 0 0 0-1.5 1.5v7A1.5 1.5 0 0 0 6 21h12a1.5 1.5 0 0 0 1.5-1.5v-7A1.5 1.5 0 0 0 18 11h-.5"/></svg>',
+  };
+
+  // 区分の名前のローマ数字（Ⅰ〜Ⅶ）は明朝体で表示する（G-9）
+  function romanHtml(label) {
+    return String(label).replace(/^([ⅠⅡⅢⅣⅤⅥⅦ])\s*/, '<span class="roman">$1</span>');
+  }
+
+  function chipHtml(label, count, iconName) {
+    const ic = iconName && ICONS[iconName] ? ICONS[iconName] : '';
+    return `${ic}${romanHtml(label)}<span class="chip-count">${count}</span>`;
   }
 
   function updateMidiCounts() {
     const count = hymns.filter(h => Boolean(h.midi)).length;
-    chipHasMidi.innerHTML = chipHtml(chipHasMidi.dataset.label, count);
+    chipHasMidi.innerHTML = chipHtml(chipHasMidi.dataset.label, count, chipHasMidi.dataset.icon);
   }
 
   // 目次の大項目（『讃美歌21』目次のローマ数字の見出し）と、含まれる番号の範囲
@@ -1410,7 +1495,7 @@
     });
     document.querySelectorAll('.filter-chip').forEach(chip => {
       const fn = counters[chip.dataset.filter];
-      if (fn) chip.innerHTML = chipHtml(chip.dataset.label, fn());
+      if (fn) chip.innerHTML = chipHtml(chip.dataset.label, fn(), chip.dataset.icon);
     });
   }
 
@@ -1436,7 +1521,7 @@
       open.onclick = () => selectHymn(h);
       const remove = document.createElement('button');
       remove.className = 'setlist-remove';
-      remove.textContent = '✕';
+      remove.innerHTML = ICONS.close;
       remove.setAttribute('aria-label', `${h.num}番を式次第から外す`);
       remove.onclick = (e) => togglePin(e, h.num);
       li.append(mark, open, remove);
@@ -1529,7 +1614,7 @@
           head.className = 'section-head';
           head.setAttribute('role', 'presentation');
           const range = sec[0] === sec[1] ? `${sec[0]}` : `${sec[0]}–${sec[1]}`;
-          head.innerHTML = `<span class="sec-part">${sec[2]}</span><span>${sec[3]}</span><span class="sec-range">${range}</span>`;
+          head.innerHTML = `<span class="sec-part">${romanHtml(sec[2])}</span><span>${sec[3]}</span><span class="sec-range">${range}</span>`;
           frag.appendChild(head);
         }
       }
@@ -1555,7 +1640,7 @@
           <div class="hymn-title">${h.title}</div>
           <div class="hymn-meta">${metaText}</div>
         </div>
-        <button class="pin-btn ${isPinned ? 'pinned' : ''}" title="${isPinned ? '式次第から外す' : '本日の式次第に追加'}" aria-label="${isPinned ? '式次第から外す' : '本日の式次第に追加'}" aria-pressed="${isPinned}">${isPinned ? '★' : '☆'}</button>
+        <button class="pin-btn ${isPinned ? 'pinned' : ''}" title="${isPinned ? '式次第から外す' : '本日の式次第に追加'}" aria-label="${isPinned ? '式次第から外す' : '本日の式次第に追加'}" aria-pressed="${isPinned}">${isPinned ? ICONS.starFill : ICONS.star}</button>
         <div class="hymn-state">${stateMarkHtml(h, isPlayingItem)}</div>
       `;
       li.title = h.title;
@@ -1616,7 +1701,7 @@
 
   function setSettingsOpen(open) {
     settingsBox.hidden = !open;
-    settingsToggle.textContent = open ? '閉じる ▴' : '変更 ▾';
+    settingsToggle.innerHTML = open ? `閉じる${ICONS.up}` : `変更${ICONS.down}`;
     settingsToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
     fitBodyPadding();
   }
@@ -1639,11 +1724,12 @@
     playButtons.forEach(b => { b.disabled = !playable; });
     updateAmenRow();
     stopBtn.disabled = !isActive();
-    // C-3：演奏中は「■ 停止」を大きく、演奏ボタンは小さな「最初から」にする
+    // 演奏中は「停止」を大きく、演奏ボタンは小さな「最初から」にする
     const playing = isActive();
     playRow.classList.toggle('is-playing', playing);
     const sameHymn = playing && selectedHymn && playingHymn && selectedHymn.num === playingHymn.num;
-    playBtn.textContent = !playing ? '▶ 演奏開始' : (sameHymn ? '↺ 最初から' : '▶ この曲を開始');
+    playBtn.innerHTML = !playing ? `${ICONS.play}<span>演奏開始</span>`
+      : (sameHymn ? `${ICONS.restart}<span>最初から</span>` : `${ICONS.play}<span>この曲を開始</span>`);
     updateSheetHeader();
     updateSummary();
     updateCompact();
@@ -1683,15 +1769,15 @@
     }
     let note;
     if (selectedHymn.status === 'copyrighted') {
-      note = '（音源なし・著作権）';
+      note = '（著作権のため音源はありません）';
     } else if (!selectedHymn.midi) {
-      note = '（準備中）';
+      note = '（音源は準備中です）';
     } else if (isActive()) {
-      note = '— 演奏ボタンを押すと、今の演奏を止めてこの曲に切り替えます';
+      note = '。「この曲を開始」を押すと、今の演奏を止めてこの曲に切り替えます。';
     } else {
-      note = '— 演奏ボタンで開始できます';
+      note = '。「演奏開始」で始められます。';
     }
-    nextUp.textContent = `選択中: ${hymnLabel(selectedHymn)} ${note}`;
+    nextUp.textContent = `選んだ曲：${hymnLabel(selectedHymn)}${note}`;
     nextUp.hidden = false;
   }
 
@@ -1937,7 +2023,7 @@
       if (prog === null || !sf || !sf.instruments || sf.instruments.has(prog)) return;
       if (!voiceFallbackNotified) {
         voiceFallbackNotified = true;
-        flashNote('選んだ音色が見つからないため、元のMIDIの音色に戻しました');
+        flashNote('選んだ音色が使えないため、もとの音色で演奏します');
       }
       delete VOICE_PROGRAMS[voice];
     } catch (e) {}
@@ -2001,7 +2087,7 @@
 
   function onLoadError(e, srcPath) {
     console.error(e);
-    onSequenceEnd(`音源を読み込めませんでした（${srcPath}）: ${playingHymn ? hymnLabel(playingHymn) : ''}`);
+    onSequenceEnd('音源を読み込めませんでした。電波のよい所で、もう一度「演奏開始」を押してください。');
   }
 
   // ---- 演奏の進み具合（B-5） ----
@@ -2015,10 +2101,11 @@
 
   function progressText() {
     const total = repeatTarget === 0 ? '∞' : repeatTarget;
-    if (phase === 'prelude') return { label: '前奏', sub: `このあと ${total === '∞' ? '連続' : total + '節'}` };
+    if (phase === 'prelude') return { label: '前奏', sub: total === '∞' ? 'このあと連続で演奏します' : `このあと${total}節` };
     if (phase === 'verses') {
       const fin = isFinalVerse(playCount);
-      return { label: `${playCount} / ${total} 節`, sub: fin ? (useAmen ? '最終節（このあとアーメン）' : '最終節') : '' };
+      const of = total === '∞' ? '連続（停止を押すまで）' : `全${total}節`;
+      return { label: `${playCount}節目`, sub: fin ? (useAmen ? `${of}・最後の節（このあとアーメン）` : `${of}・最後の節`) : of };
     }
     if (phase === 'amen') return { label: 'アーメン', sub: '' };
     return { label: '—', sub: '' };
@@ -2068,7 +2155,8 @@
   }
 
   function verseLabel(k) {
-    return `♪ 演奏中 (${k}/${repeatTarget === 0 ? '∞' : repeatTarget}${isFinalVerse(k) ? '・最終節' : ''}): ${hymnLabel(playingHymn)}`;
+    const total = repeatTarget === 0 ? '連続' : `全${repeatTarget}節`;
+    return `${k}節目を演奏中（${total}${isFinalVerse(k) ? '・最後の節' : ''}）`;
   }
 
   function playVerse(k) {
@@ -2105,7 +2193,7 @@
     }
     if (withIntro) {
       phase = 'prelude';
-      setStatus(`♪ 前奏演奏中（全体1回 → ${repeatTarget === 0 ? '連続' : repeatTarget + '回'}${useAmen ? '＋アーメン' : ''}）: ${hymnLabel(h)}`);
+      setStatus(`前奏を演奏中（このあと${repeatTarget === 0 ? '連続で' : repeatTarget + '節'}${useAmen ? '、最後にアーメン' : ''}）`);
       introPlayer.currentTime = 0;
       introPlayer.start();
       beginSection(introPlayer);
@@ -2119,25 +2207,25 @@
     const h = playingHymn;
     const token = playToken;
     if (!useAmen) {
-      onSequenceEnd(`演奏終了: ${hymnLabel(h)}`);
+      onSequenceEnd(`演奏が終わりました（${hymnLabel(h)}）`);
       return;
     }
     if (!h.amenMidi) {
-      onSequenceEnd(`演奏終了（アーメン音源未配置のため省略）: ${hymnLabel(h)}`);
+      onSequenceEnd('演奏が終わりました。アーメンの音源がないため、アーメンは省きました。');
       return;
     }
     phase = 'amen';
-    setStatus(`（ブレス… アーメン）: ${hymnLabel(h)}`);
+    setStatus('息継ぎのあと、アーメンを弾きます');
     breathTimer = setTimeout(async () => {
       breathTimer = null;
       if (token !== playToken) return;
       const ok = await amenReady;
       if (token !== playToken) return;
       if (!ok) {
-        onSequenceEnd(`演奏終了（${h.amenMidi} を読み込めませんでした）: ${hymnLabel(h)}`);
+        onSequenceEnd('演奏が終わりました。アーメンの音源を読み込めなかったため、アーメンは省きました。');
         return;
       }
-      setStatus(`♪ アーメン演奏中: ${hymnLabel(h)}`);
+      setStatus('アーメンを演奏中');
       playOn(amenPlayer, h.amenMidi, 'main', AMEN_TEMPO_RATE);
     }, Math.round(AMEN_BREATH_SEC * 1000));
   }
@@ -2209,7 +2297,7 @@
     playCount = withIntro ? 0 : 1;
     section = null;
     setSettingsOpen(false);
-    setStatus(`準備中…: ${hymnLabel(h)}`);
+    setStatus('準備しています…');
     refreshUi();
     kickProgress();
     syncWakeLock();
@@ -2225,7 +2313,7 @@
   stopBtn.onclick = () => {
     stopPlayback();
     if (playingHymn) {
-      setStatus(`停止中: ${hymnLabel(playingHymn)}`);
+      setStatus(`停止しました（${hymnLabel(playingHymn)}）`);
     }
     applyDefaultsFor(selectedHymn);
     refreshUi();
@@ -2247,7 +2335,7 @@
       const timing = loaderOf(introPlayer).timing;
       const breathSec = timing ? timing.breathSec : INTRO_BREATH_SEC[0];
       playCount = 1;
-      setStatus(`（ブレス… 1節目歌い出し）: ${hymnLabel(h)}`);
+      setStatus('息継ぎのあと、1節目に入ります');
       breathTimer = setTimeout(() => {
         breathTimer = null;
         if (token !== playToken) return;
@@ -2268,7 +2356,7 @@
     }
 
     if (phase === 'amen' && source === amenPlayer) {
-      onSequenceEnd(`演奏終了（アーメン完了）: ${hymnLabel(h)}`);
+      onSequenceEnd(`演奏が終わりました（${hymnLabel(h)}・アーメンまで）`);
     }
   }
 
@@ -2552,7 +2640,7 @@
   }
 
   // ---- PWA 第1段階：ホーム画面に追加 ----
-  const installBtn = document.getElementById('installBtn');   // ヘッダー右上の 📲
+  const installBtn = document.getElementById('installBtn');   // ヘッダー右上のボタン
   const installBackdrop = document.getElementById('installBackdrop');
   let deferredInstall = null; // Android・パソコンの Chrome などが出す「インストールできます」の合図
 

@@ -1,12 +1,13 @@
 /*
- * 讃美歌21 オルガン奏楽（非公式）— service worker（PWA 第1段階）
+ * ポケット奏楽 ―『讃美歌21』の伴奏に（非公式）— service worker
  *
  * 役割：圏外でも開いて伴奏を鳴らせるように、必要なファイルを端末に保存する。
  *
  *   保存先（キャッシュ）と方針
  *   - shell : index.html・manifest・アイコン
  *             index.html は「まずネット、つながらなければ保存分」（更新がすぐ届くように）
- *   - lib   : 再生ライブラリ（jsDelivr）と音色データ（Google のサーバー）
+ *   - lib   : 再生ライブラリ（jsDelivr）と音色データ（Google のサーバー）、
+ *             題字用の明朝体（Google Fonts）
  *             URL に版が入っているので「保存分を優先」
  *   - midi  : MIDI ファイル … 「保存分ですぐ鳴らし、裏で最新版に取り替える」
  *             同じ名前で直したファイルは、次に鳴らしたときから新しい版になる
@@ -15,7 +16,7 @@
  * このファイルの処理を変えたときは、VERSION を上げてください。
  * index.html や MIDI を更新しただけなら、VERSION を上げる必要はありません。
  */
-const VERSION = 'v1';
+const VERSION = 'v3';
 const SHELL_CACHE = `shell-${VERSION}`;
 const LIB_CACHE = 'lib-v1';
 const MIDI_CACHE = 'midi-v1';
@@ -34,8 +35,11 @@ const SHELL_FILES = [
 // 再生ライブラリ（index.html の <script> と同じ URL にすること）
 const LIB_FILES = [
   'https://cdn.jsdelivr.net/combine/npm/tone@14.7.58,npm/@magenta/music@1.23.1/es6/core.js,npm/focus-visible@5,npm/html-midi-player@1.5.0',
+  // 題字用の明朝体の指定（index.html の <link rel="stylesheet"> と同じ URL にすること）
+  'https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@600&display=swap&text=%E2%85%A0%E2%85%A1%E2%85%A2%E2%85%A3%E2%85%A4%E2%85%A5%E2%85%A6%E3%81%84%E3%81%99%E3%81%AB%E3%82%8B%E3%82%B1%E3%83%83%E3%83%88%E3%83%9B%E3%83%9D%E3%83%A0%E3%83%BB%E3%83%BC%E4%BD%BF%E4%BE%8B%E5%87%A1%E5%8A%A0%E5%A5%8F%E6%96%B9%E6%A5%BD%E7%94%BB%E8%BF%BD%E9%9D%A2',
 ];
-const LIB_HOSTS = ['cdn.jsdelivr.net', 'storage.googleapis.com'];
+// 書体のファイル本体（fonts.gstatic.com）は、初めて表示したときに保存する
+const LIB_HOSTS = ['cdn.jsdelivr.net', 'storage.googleapis.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 const NETWORK_TIMEOUT_MS = 4000;
 
 self.addEventListener('install', (event) => {
