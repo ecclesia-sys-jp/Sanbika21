@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ポケット奏楽 ―『讃美歌21』（非公式）</title>
+<title>ポケット奏楽 ―『讃美歌21』の伴奏に（非公式）</title>
 <meta name="description" content="家庭集会・祈祷会など小さな集まりで、『讃美歌21』の伴奏を流すための非公式ツールです。">
 <!-- PWA（ホーム画面に追加・圏外での利用） -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -138,7 +138,6 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  @media (max-width: 459px) { .header-sub { display: none; } }
   .unofficial-tag {
     flex-shrink: 0;
     font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
@@ -981,6 +980,19 @@
     margin-right: 0.3em;
     font-feature-settings: normal;
   }
+  /* ===== スマホのヘッダー：副題を小さくして、題字の右隣に収める（ほかの指定より後に置く） ===== */
+  @media (max-width: 459px) {
+    .header-sub { font-size: 11px; letter-spacing: 0; }
+    .header-title { gap: 5px; font-size: 17px; letter-spacing: 0; }
+    .header-top, .header-actions { gap: 6px; }
+    .help-btn { padding: 0 8px; }
+    .unofficial-tag { padding: 0 4px; }
+  }
+  /* とても幅の狭いスマホでは、かぎかっこを省いて収める */
+  @media (max-width: 379px) {
+    .sub-q { display: none; }
+    .header-title { font-size: 16px; gap: 4px; }
+  }
 </style>
 </head>
 <body class="panel-hidden">
@@ -990,7 +1002,7 @@
     <h1 class="header-title">
       <img class="header-icon" src="icons/icon-192.png" alt="" width="28" height="28">
       <span class="title-text">ポケット奏楽</span>
-      <span class="header-sub">『讃美歌21』</span>
+      <span class="header-sub"><span class="sub-q">『</span>讃美歌21<span class="sub-q">』</span>の伴奏に</span>
       <span class="unofficial-tag" title="日本基督教団出版局とは関係のない非公式サイトです">非公式</span>
     </h1>
     <div class="header-actions">
