@@ -849,6 +849,30 @@
   }
   .seg button:first-child { border-left: none; }
   .seg button.active { background: var(--primary); color: var(--on-primary); }
+  /* テンポのツマミ */
+  .tempo-slider {
+    flex: 1;
+    min-width: 0;
+    height: 40px;
+    margin: 0;
+    accent-color: var(--primary);
+    cursor: pointer;
+  }
+  .tempo-value {
+    width: 64px;
+    flex-shrink: 0;
+    text-align: right;
+    font-size: 18px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+  }
+  .setting-hint.tempo-scale {
+    display: flex;
+    justify-content: space-between;
+    margin-right: calc(64px + var(--s2));
+    margin-top: -6px;
+  }
   .toggle-chip {
     flex-shrink: 0;
     min-height: 40px;
@@ -1106,7 +1130,7 @@
         <li><strong>演奏を始める</strong>：「演奏開始」を押します。アーメンの設定は、アーメンの音源がある曲にだけ表示されます。演奏中は「停止」が大きな赤いボタンになり、いま何節目かを大きく表示します。</li>
       </ol>
       <p class="note">演奏中は、いま何節目か（例：2節目・全4節）と、その節の進み具合を大きく表示します。前奏ありの場合、前奏の最後の音を少し長めに伸ばし、1拍ほどの息継ぎのあとで1節目が始まります。節と節のあいだは、各節の最後の音を1拍早く離し、1拍の息継ぎのあとで次の節が始まります。最後の節の終わりの和音は0.5拍長く伸ばし、アーメンをつける場合は0.8秒の息継ぎのあとでアーメンを弾きます。</p>
-      <p class="note">演奏中に一覧の別の曲を押しても、演奏は止まりません。曲を切り替えるときは、その曲を選んでから「演奏開始」を押してください。テンポと音色（オルガン／ピアノ）の変更は、次の節から反映されます。演奏中は画面が消えないようにしています。「変更」の中の「画面維持」を「常に」にすると、演奏していないときも画面を点灯したままにできます。</p>
+      <p class="note">演奏中に一覧の別の曲を押しても、演奏は止まりません。曲を切り替えるときは、その曲を選んでから「演奏開始」を押してください。テンポ（速さ）は「変更」の中のツマミで、50%〜150%の間で10%ずつ変えられます（標準は100%）。演奏中に動かした場合は、指を離したところでその速さに切り替わります。音色（オルガン／ピアノ）の変更は、次の節から反映されます。演奏中は画面が消えないようにしています。「変更」の中の「画面維持」を「常に」にすると、演奏していないときも画面を点灯したままにできます。</p>
       <p class="note">各曲の節数は『讃美歌21』の楽譜から読み取ったものです。違っていたら「－」「＋」で直してください。</p>
 
       <h3>音が出ないとき</h3>
@@ -1239,15 +1263,13 @@
       </div>
     </div>
 
-    <!-- テンポ -->
+    <!-- テンポ（ツマミ：50〜150%、10%刻み、標準100%） -->
     <div class="setting-row">
-      <span class="setting-label">テンポ</span>
-      <div class="seg" id="tempoGroup">
-        <button data-tempo="0.85">ゆっくり</button>
-        <button data-tempo="0.92">少し遅め</button>
-        <button data-tempo="1.0" class="active">標準</button>
-      </div>
+      <label class="setting-label" for="tempoSlider">テンポ</label>
+      <input type="range" class="tempo-slider" id="tempoSlider" min="50" max="150" step="10" value="100" aria-valuetext="100%">
+      <output class="tempo-value" id="tempoValue" for="tempoSlider">100%</output>
     </div>
+    <div class="setting-hint tempo-scale" aria-hidden="true"><span>50%</span><span>標準 100%</span><span>150%</span></div>
 
     <!-- 音色 -->
     <div class="setting-row">
@@ -1698,13 +1720,15 @@
   }
 
   // 設定の要約（F-8）：「4節・前奏あり・アーメンあり・標準・オルガン」
-  const TEMPO_LABELS = { '0.85': 'ゆっくり', '0.92': '少し遅め', '1': '標準' };
+  function tempoPercent(rate) {
+    return Math.round(rate * 100);
+  }
   function updateSummary() {
     const parts = [];
     parts.push(repeatTarget === 0 ? '連続' : `${repeatTarget}節`);
     parts.push(`前奏${introOn ? 'あり' : 'なし'}`);
     if (selectedHymn && selectedHymn.amenMidi) parts.push(`アーメン${amenOn ? 'あり' : 'なし'}`);
-    parts.push(TEMPO_LABELS[String(selectedTempoRate)] || '標準');
+    parts.push(`速さ${tempoPercent(selectedTempoRate)}%`);
     parts.push(voice === 'piano' ? 'ピアノ' : 'オルガン');
     // 項目の途中で改行されないよう、項目ごとにまとめる
     settingsSummary.innerHTML = parts.map(t => `<span class="sum-item">${t}</span>`).join('・');
@@ -2146,10 +2170,15 @@
   }
 
   // 指定プレーヤーで、指定の版を最初から鳴らす（準備済みならすぐ始まる）
-  async function playOn(el, url, variant, rate) {
+  // followTempo：準備中にテンポのツマミが動いたら、新しい速さで読み込み直してから鳴らす
+  async function playOn(el, url, variant, rate, followTempo = false) {
     const token = playToken;
     try {
-      const ok = await ensureLoaded(el, url, rate, variant);
+      let ok = await ensureLoaded(el, url, rate, variant);
+      while (followTempo && ok && token === playToken && selectedTempoRate !== rate) {
+        rate = selectedTempoRate;
+        ok = await ensureLoaded(el, url, rate, variant);
+      }
       if (!ok || token !== playToken) return;
       el.currentTime = 0;
       el.start();
@@ -2175,9 +2204,9 @@
     playCount = k;
     setStatus(verseLabel(k));
     if (isFinalVerse(k)) {
-      playOn(finalPlayer, playingHymn.midi, 'final', selectedTempoRate);
+      playOn(finalPlayer, playingHymn.midi, 'final', selectedTempoRate, true);
     } else {
-      playOn(player, playingHymn.midi, 'mid', selectedTempoRate);
+      playOn(player, playingHymn.midi, 'mid', selectedTempoRate, true);
     }
   }
 
@@ -2197,6 +2226,11 @@
       if (repeatTarget !== 0) jobs.push(ensureLoaded(finalPlayer, h.midi, rate, 'final'));
       const oks = await Promise.all(jobs);
       if (token !== playToken || oks.some(ok => !ok)) return;
+      // 準備中にテンポのツマミが動いていたら、新しい速さでそろえ直す
+      if (selectedTempoRate !== rate) {
+        startPerformance(h, withIntro);
+        return;
+      }
     } catch (e) {
       if (token !== playToken) return;
       onLoadError(e, h.midi);
@@ -2532,19 +2566,141 @@
     };
   });
 
-  // テンポ切替：演奏中は次の節（次の再生単位）から反映。アーメン再生中は 0.7 倍速を維持
-  document.querySelectorAll('#tempoGroup button[data-tempo]').forEach(btn => {
-    btn.onclick = () => {
-      document.querySelectorAll('#tempoGroup button[data-tempo]').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      selectedTempoRate = Number(btn.dataset.tempo) || 1.0;
-      updateSummary();
-      if (isActive()) {
-        flashNote('テンポは次の節から反映されます');
-      } else {
-        preloadSelected();
+  // ---- テンポのツマミ（50〜150%、10%刻み）----
+  // 動かしている間は表示だけを変え、指を離したとき（change）に速さを切り替える。
+  // 演奏中は、いま鳴っている位置を保ったまま、新しい速さの音源に差し替えて続きから鳴らす。
+  // アーメンは決まった速さ（AMEN_TEMPO_RATE）のまま。
+  const tempoSlider = document.getElementById('tempoSlider');
+  const tempoValue = document.getElementById('tempoValue');
+  let tempoSwitchSeq = 0;
+  let tempoSwitching = false;
+
+  function showTempoValue(pct) {
+    tempoValue.textContent = `${pct}%`;
+    tempoSlider.setAttribute('aria-valuetext', `${pct}%`);
+  }
+
+  // いま実際に音を鳴らしているプレーヤーと、その版。
+  // 息継ぎ中・準備中・アーメン中は null（準備中のものは、読み込み後に新しい速さへ合わせ直す）
+  function activePart() {
+    if (breathTimer || !section) return null;
+    let part = null;
+    if (phase === 'prelude') part = { el: introPlayer, variant: 'intro' };
+    else if (phase === 'verses') {
+      part = isFinalVerse(playCount) ? { el: finalPlayer, variant: 'final' } : { el: player, variant: 'mid' };
+    }
+    return part && part.el.playing ? part : null;
+  }
+
+  // このあと使うプレーヤーを、新しい速さで先に準備しておく（いま鳴っているものには触れない）
+  function preloadUpcoming(rate, busyEl) {
+    if (!playingHymn) return;
+    const url = playingHymn.midi;
+    const ignore = () => {};
+    if (busyEl !== player && repeatTarget !== 1) ensureLoaded(player, url, rate, 'mid').catch(ignore);
+    if (busyEl !== finalPlayer && repeatTarget !== 0) ensureLoaded(finalPlayer, url, rate, 'final').catch(ignore);
+  }
+
+  async function switchTempoNow(oldRate, newRate) {
+    if (phase === 'amen') {
+      flashNote('アーメンは決まった速さで弾きます。速さは次の演奏から変わります');
+      return;
+    }
+    if (tempoSwitching) return;       // 切り替えの途中：終わったところで最新の速さに合わせ直す
+    const part = activePart();
+    if (!part) return;                // 息継ぎ中・準備中：次に鳴らす部分が新しい速さで始まる
+    tempoSwitching = true;
+    try {
+      await doTempoSwitch(part, oldRate, newRate);
+    } finally {
+      tempoSwitching = false;
+    }
+    // 切り替えの途中でさらにツマミが動いていたら、もう一度合わせる
+    if (isActive() && phase !== 'amen' && selectedTempoRate !== newRate) {
+      const part2 = activePart();
+      if (part2 && loaderOf(part2.el).key && loaderOf(part2.el).key.includes(`@${newRate}#`)) {
+        switchTempoNow(newRate, selectedTempoRate);
       }
-    };
+    }
+  }
+
+  async function doTempoSwitch(part, oldRate, newRate) {
+    const token = playToken;
+    const my = ++tempoSwitchSeq;
+    const { el, variant } = part;
+    const url = playingHymn.midi;
+    // いまの位置（元の楽譜の時間）を、新しい速さでの位置に直す
+    const elapsed = (performance.now() - section.start) / 1000;
+    const pos = (elapsed * oldRate) / newRate;
+    let seq;
+    let timing;
+    try {
+      const base = await getBaseSequence(url);
+      if (token !== playToken || my !== tempoSwitchSeq) return;
+      seq = scaleSequence(base, newRate);
+      applyVoice(seq);
+      timing = ENDING_VARIANTS[variant] ? ENDING_VARIANTS[variant](seq) : null;
+    } catch (e) {
+      return;
+    }
+    // 最後の和音や息継ぎの途中なら、この部分はそのまま終え、次の部分から新しい速さにする
+    if (!(seq.notes || []).some(n => (n.startTime || 0) > pos + 0.05)) {
+      preloadUpcoming(newRate, el);
+      flashNote(`速さ${tempoPercent(newRate)}%は次の節から変わります`);
+      return;
+    }
+    // 続きの部分だけを取り出し、頭を 0 秒にそろえる。
+    // （再生ライブラリは途中から鳴らしても「全体の長さ」ぶん待ってから終わるため、
+    //   位置指定ではなく、続きだけの音源にして最初から鳴らす）
+    // いま伸ばしている音は、切り替えた瞬間から残りの長さを鳴らし直す
+    const fullTime = seq.totalTime || 0;
+    seq.notes = seq.notes
+      .filter(n => (n.endTime || 0) > pos + 0.02)
+      .map(n => {
+        n.startTime = Math.max(0.001, (n.startTime || 0) - pos);
+        n.endTime = (n.endTime || 0) - pos;
+        return n;
+      });
+    (seq.controlChanges || []).forEach(c => { c.time = Math.max(0, (c.time || 0) - pos); });
+    seq.totalTime = Math.max(0.1, fullTime - pos);
+    const st = loaderOf(el);
+    const mySeq = ++st.seq;
+    st.key = null;
+    const loaded = waitForPlayerLoad(el, 8000);
+    el.noteSequence = seq;            // 今の再生は止まる（finished:false なので次へは進まない）
+    const ok = await loaded;
+    if (token !== playToken || my !== tempoSwitchSeq || mySeq !== st.seq) return;
+    if (!ok) {
+      onLoadError(new Error('音源の準備がタイムアウトしました'), url);
+      return;
+    }
+    // 途中から鳴らすために手を加えた版なので、次にこのプレーヤーを使うときは作り直す
+    st.key = `${url}@${newRate}#${variant}#${voice}#resumed`;
+    st.timing = timing;
+    el.currentTime = 0;
+    el.start();
+    // 進み具合の表示は、節全体の中での位置のまま続ける
+    section = { start: performance.now() - pos * 1000, dur: Math.max(1, (fullTime || 1) * 1000) };
+    preloadUpcoming(newRate, el);
+  }
+
+  tempoSlider.addEventListener('input', () => {
+    showTempoValue(Number(tempoSlider.value));
+  });
+  tempoSlider.addEventListener('change', () => {
+    const pct = Math.min(150, Math.max(50, Math.round(Number(tempoSlider.value) / 10) * 10));
+    tempoSlider.value = String(pct);
+    showTempoValue(pct);
+    const oldRate = selectedTempoRate;
+    const newRate = pct / 100;
+    if (newRate === oldRate) return;
+    selectedTempoRate = newRate;
+    updateSummary();
+    if (isActive()) {
+      switchTempoNow(oldRate, newRate);
+    } else {
+      preloadSelected();
+    }
   });
 
   // ---- 画面維持（B-20）：演奏中は自動でON。ボタンで「常に」に切り替えられる ----
